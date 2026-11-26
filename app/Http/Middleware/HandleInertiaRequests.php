@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\StoryToys;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -46,6 +47,11 @@ class HandleInertiaRequests extends Middleware
                 'success' => $request->session()->get('success'),
                 'error' => $request->session()->get('error'),
             ],
+            // The toys switch (config('story.toys')); the collection rides along only when it is on.
+            'storyToys' => StoryToys::enabled(),
+            ...(StoryToys::enabled() ? [
+                'collection' => fn () => ['cases' => StoryToys::findables()],
+            ] : []),
         ];
     }
 }

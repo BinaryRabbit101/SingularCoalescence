@@ -67,11 +67,53 @@ class StorySeeder extends Seeder
             }
         }
 
+        $this->publishToyArt($root);
+
         $cover = "{$root}/novel/cover.webp";
 
         if (is_file($cover)) {
             $disk->put('novel/cover.webp', file_get_contents($cover));
             Novel::getSingleton()->update(['cover_image' => 'novel/cover.webp']);
+        }
+    }
+
+    /**
+     * The toys packet's art: Porrima (the end state of Charlotte's home card; she
+     * has no character row) and everything under art_path/toys/. Published whether
+     * or not config('story.toys') is on, so flipping the switch needs no re-seed.
+     * An unchanged file is left alone so its ?v= cache-bust (and the browser's
+     * cached copy of the large 3D model) survives a deploy.
+     */
+    private function publishToyArt(string $root): void
+    {
+        $disk = Storage::disk('public');
+        $files = ["{$root}/characters/porrima.webp" => 'characters/porrima.webp'];
+
+        if (is_dir("{$root}/toys")) {
+            $found = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator("{$root}/toys", \FilesystemIterator::SKIP_DOTS)
+            );
+
+            foreach ($found as $file) {
+                if ($file->isFile() && ! str_starts_with($file->getFilename(), '.')) {
+                    $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
+                    $files[$file->getPathname()] = $relative;
+                }
+            }
+        }
+
+        foreach ($files as $source => $path) {
+            if (! is_file($source)) {
+                continue;
+            }
+
+            $contents = file_get_contents($source);
+
+            if ($disk->exists($path) && md5($disk->get($path)) === md5($contents)) {
+                continue;
+            }
+
+            $disk->put($path, $contents);
         }
     }
 }

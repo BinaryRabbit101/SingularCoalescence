@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import BannerCarousel from '@/components/BannerCarousel.vue';
+import BannerEmbers from '@/components/toys/BannerEmbers.vue';
+import CastCard from '@/components/toys/CastCard.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { HomeToys } from '@/types/toys';
 
 defineOptions({ layout: PublicLayout });
 
@@ -17,6 +20,8 @@ interface Character {
 defineProps<{
     characters: Character[];
     banners: { src: string; alt: string }[];
+    // Only sent while the toys switch (config('story.toys')) is on.
+    toys?: HomeToys;
 }>();
 </script>
 
@@ -144,9 +149,16 @@ defineProps<{
             </div>
         </div>
 
-        <!-- Story pictures -->
+        <!-- Story pictures (with drifting embers while the toys are on) -->
+        <div
+            v-if="banners.length && toys"
+            class="relative z-10 mx-auto mt-10 max-w-7xl md:mt-16"
+        >
+            <BannerCarousel :banners="banners" />
+            <BannerEmbers />
+        </div>
         <BannerCarousel
-            v-if="banners.length"
+            v-else-if="banners.length"
             :banners="banners"
             class="relative z-10 mx-auto mt-10 max-w-7xl md:mt-16"
         />
@@ -167,80 +179,90 @@ defineProps<{
             <div
                 class="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 xl:grid-cols-5"
             >
-                <Link
-                    v-for="character in characters"
-                    :key="character.id"
-                    :href="`/characters/${character.slug}`"
-                    class="group overflow-hidden rounded-xl border transition-all duration-300"
-                    style="
-                        border-color: rgba(255, 255, 255, 0.08);
-                        background: rgba(255, 255, 255, 0.02);
-                    "
-                    onmouseenter="
-                        this.style.borderColor = 'rgba(139,92,246,0.3)';
-                        this.style.transform = 'translateY(-4px)';
-                    "
-                    onmouseleave="
-                        this.style.borderColor = 'rgba(255,255,255,0.08)';
-                        this.style.transform = '';
-                    "
-                >
-                    <!-- Portrait -->
-                    <div
-                        class="relative aspect-[3/4] overflow-hidden"
+                <template v-if="toys">
+                    <CastCard
+                        v-for="character in characters"
+                        :key="character.id"
+                        :character="character"
+                        :toy="toys.cards[character.slug]"
+                    />
+                </template>
+                <template v-else>
+                    <Link
+                        v-for="character in characters"
+                        :key="character.id"
+                        :href="`/characters/${character.slug}`"
+                        class="group overflow-hidden rounded-xl border transition-all duration-300"
                         style="
-                            background: linear-gradient(
-                                160deg,
-                                rgba(139, 92, 246, 0.2) 0%,
-                                rgba(10, 10, 15, 1) 100%
-                            );
+                            border-color: rgba(255, 255, 255, 0.08);
+                            background: rgba(255, 255, 255, 0.02);
+                        "
+                        onmouseenter="
+                            this.style.borderColor = 'rgba(139,92,246,0.3)';
+                            this.style.transform = 'translateY(-4px)';
+                        "
+                        onmouseleave="
+                            this.style.borderColor = 'rgba(255,255,255,0.08)';
+                            this.style.transform = '';
                         "
                     >
-                        <img
-                            v-if="character.profile_image"
-                            :src="`/storage/${character.profile_image}`"
-                            class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
-                            :class="
-                                character.action_image
-                                    ? 'opacity-100 group-hover:opacity-0'
-                                    : ''
-                            "
-                            :alt="character.name"
-                        />
-                        <img
-                            v-if="character.action_image"
-                            :src="`/storage/${character.action_image}`"
-                            class="absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                            :alt="`${character.name} action`"
-                        />
+                        <!-- Portrait -->
                         <div
-                            class="absolute inset-0"
+                            class="relative aspect-[3/4] overflow-hidden"
                             style="
                                 background: linear-gradient(
-                                    to top,
-                                    rgba(10, 10, 15, 0.6),
-                                    transparent
+                                    160deg,
+                                    rgba(139, 92, 246, 0.2) 0%,
+                                    rgba(10, 10, 15, 1) 100%
                                 );
                             "
-                        ></div>
-                    </div>
+                        >
+                            <img
+                                v-if="character.profile_image"
+                                :src="`/storage/${character.profile_image}`"
+                                class="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
+                                :class="
+                                    character.action_image
+                                        ? 'opacity-100 group-hover:opacity-0'
+                                        : ''
+                                "
+                                :alt="character.name"
+                            />
+                            <img
+                                v-if="character.action_image"
+                                :src="`/storage/${character.action_image}`"
+                                class="absolute inset-0 h-full w-full object-cover object-top opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+                                :alt="`${character.name} action`"
+                            />
+                            <div
+                                class="absolute inset-0"
+                                style="
+                                    background: linear-gradient(
+                                        to top,
+                                        rgba(10, 10, 15, 0.6),
+                                        transparent
+                                    );
+                                "
+                            ></div>
+                        </div>
 
-                    <div class="p-5">
-                        <h3
-                            class="mb-1 text-lg font-bold"
-                            style="color: #e8e8f0"
-                        >
-                            {{ character.name }}
-                        </h3>
-                        <p
-                            v-if="character.tagline"
-                            class="text-sm"
-                            style="color: #6b7280"
-                        >
-                            {{ character.tagline }}
-                        </p>
-                    </div>
-                </Link>
+                        <div class="p-5">
+                            <h3
+                                class="mb-1 text-lg font-bold"
+                                style="color: #e8e8f0"
+                            >
+                                {{ character.name }}
+                            </h3>
+                            <p
+                                v-if="character.tagline"
+                                class="text-sm"
+                                style="color: #6b7280"
+                            >
+                                {{ character.tagline }}
+                            </p>
+                        </div>
+                    </Link>
+                </template>
             </div>
         </div>
     </section>

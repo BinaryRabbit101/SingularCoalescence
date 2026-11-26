@@ -1,4 +1,5 @@
 import type { Auth } from '@/types/auth';
+import type { Findable } from '@/types/toys';
 
 // Extend ImportMeta interface for Vite...
 declare module 'vite/client' {
@@ -24,6 +25,10 @@ declare module '@inertiajs/core' {
                 success: string | null;
                 error: string | null;
             };
+            // The toys switch, config('story.toys').
+            storyToys: boolean;
+            // Barnabas's collection; only sent while storyToys is on.
+            collection?: { cases: Findable[] };
             [key: string]: unknown;
         };
     }

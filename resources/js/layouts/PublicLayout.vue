@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import MusicBar from '@/components/MusicBar.vue';
+import CollectionButton from '@/components/toys/CollectionButton.vue';
 import { useAudioPlayer } from '@/composables/useAudioPlayer';
 
 const page = usePage();
 const user = page.props.auth?.user;
 const audioStore = useAudioPlayer();
 const menuOpen = ref(false);
+// The toys switch (config('story.toys')); off renders the layout as it always was.
+const storyToys = computed(() => page.props.storyToys === true);
 
 const navLinks = [
     { label: 'Characters', href: '/characters' },
@@ -229,6 +232,17 @@ const navLinks = [
                 </p>
             </div>
         </footer>
+
+        <template v-if="storyToys">
+            <!-- Room under the footer so the fixed toy buttons never cover it -->
+            <div
+                aria-hidden="true"
+                :style="{
+                    height: `calc(${audioStore.started ? 152 : 72}px + env(safe-area-inset-bottom, 0px))`,
+                }"
+            ></div>
+            <CollectionButton />
+        </template>
 
         <!-- Persistent music bar — lives here so it survives Inertia navigations -->
         <MusicBar />

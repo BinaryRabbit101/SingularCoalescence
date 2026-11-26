@@ -1,0 +1,178 @@
+<?php
+
+use App\Models\Character;
+use App\Models\MusicTrack;
+use Database\Seeders\StorySeeder;
+use Illuminate\Support\Facades\Storage;
+
+beforeEach(function () {
+    Storage::fake('public');
+    // Keep the repo's real art out of the tests; each test points at its own fixture.
+    config(['story.art_path' => sys_get_temp_dir().'/sc-art-none']);
+    $this->seed(StorySeeder::class);
+});
+
+/** Re-read config/story.php with STORY_TOYS set to $value (null = unset). */
+function storyConfigWith(?string $value): array
+{
+    $saved = [getenv('STORY_TOYS'), $_ENV['STORY_TOYS'] ?? null, $_SERVER['STORY_TOYS'] ?? null];
+
+    try {
+        if ($value === null) {
+            putenv('STORY_TOYS');
+            unset($_ENV['STORY_TOYS'], $_SERVER['STORY_TOYS']);
+        } else {
+            putenv("STORY_TOYS={$value}");
+            $_ENV['STORY_TOYS'] = $_SERVER['STORY_TOYS'] = $value;
+        }
+
+        return require config_path('story.php');
+    } finally {
+        $saved[0] === false ? putenv('STORY_TOYS') : putenv("STORY_TOYS={$saved[0]}");
+        foreach (['_ENV' => 1, '_SERVER' => 2] as $global => $i) {
+            if ($saved[$i] === null) {
+                unset($GLOBALS[$global]['STORY_TOYS']);
+            } else {
+                $GLOBALS[$global]['STORY_TOYS'] = $saved[$i];
+            }
+        }
+    }
+}
+
+test('the toys switch is off unless STORY_TOYS turns it on', function () {
+    expect(storyConfigWith(null)['toys'])->toBeFalse()
+        ->and(storyConfigWith('false')['toys'])->toBeFalse()
+        ->and(storyConfigWith('true')['toys'])->toBeTrue();
+});
+
+test('with the switch off the home and Nyxara pages carry no toy props', function () {
+    config(['story.toys' => false]);
+
+    $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Home/Index')
+        ->where('storyToys', false)
+        ->missing('toys')
+        ->missing('collection'));
+
+    $this->get('/characters/nyxara')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Characters/Show')
+        ->where('storyToys', false)
+        ->missing('toys')
+        ->missing('collection'));
+});
+
+test('with the switch on the home page gets its card effects', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('characters/porrima.webp', 'x');
+
+    $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('storyToys', true)
+        ->where('toys.cards.charlotte.effect', 'merge')
+        ->where('toys.cards.charlotte.merged_image', fn ($src) => str_starts_with($src, 'characters/porrima.webp?v='))
+        ->where('toys.cards.liam.effect', 'stars')
+        ->where('toys.cards.nyxara.effect', 'aura')
+        ->where('toys.cards.nyxara.eyes.0.left', 51.5)
+        ->where('toys.cards.nyxara.eyes.1.left', 60)
+        ->where('toys.cards.clyde.effect', 'scan')
+        ->where('toys.cards.barnabas.effect', 'glare')
+        ->has('collection.cases'));
+
+    // Porrima is only the end state of Charlotte's card, never a character.
+    expect(Character::where('slug', 'porrima')->exists())->toBeFalse();
+});
+
+test('with the switch on Nyxara gets her toy page with every line of her content', function () {
+    config(['story.toys' => true]);
+    $nyxara = Character::where('slug', 'nyxara')->firstOrFail();
+
+    $this->get('/characters/nyxara')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('storyToys', true)
+        ->where('toys.page', 'nyxara')
+        ->has('toys.eyes', 2)
+        ->has('toys.targets', 3)
+        ->where('toys.targets.0.heading', 'Personality Markers')
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $nyxara->traits)
+        ->where('toys.targets.1.heading', 'Field Capabilities')
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $nyxara->abilities)
+        ->where('toys.targets.2.heading', 'Known Vulnerabilities')
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $nyxara->cons)
+        ->has('toys.fetch', 3)
+        ->where('toys.fetch.0.name', 'Her bow')
+        ->where('toys.fetch.1.titles', ['High Timber', 'Stone and Silence', 'Iron Leash', "Night's Edge", 'Unbound'])
+        // No art published in this test, so the art-backed toys switch themselves off.
+        ->where('toys.fetch.0.image', null)
+        ->where('toys.fetch.2.model', null)
+        ->where('toys.hole_disc', null)
+        // The plain page's content is all still sent.
+        ->where('character.description', $nyxara->description)
+        ->has('character.diary_entries', 5));
+});
+
+test('the toy art turns on once it is published, cache-busted', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/nyxara/behind.webp', 'x');
+    Storage::disk('public')->put('toys/nyxara/bow.webp', 'x');
+    Storage::disk('public')->put('toys/nyxara/figure.glb', 'x');
+
+    $this->get('/characters/nyxara')->assertInertia(fn ($page) => $page
+        ->where('toys.hole_disc.image', fn ($src) => str_starts_with($src, 'toys/nyxara/behind.webp?v='))
+        ->where('toys.hole_disc.id', 'nyxara:secret:hole-disc')
+        ->where('toys.fetch.0.image', fn ($src) => str_starts_with($src, 'toys/nyxara/bow.webp?v='))
+        ->where('toys.fetch.2.model', fn ($src) => str_starts_with($src, 'toys/nyxara/figure.glb?v=')));
+});
+
+test('barnabas collects every target, fetched item and secret', function () {
+    config(['story.toys' => true]);
+    $nyxara = Character::where('slug', 'nyxara')->firstOrFail();
+    $lines = count($nyxara->traits) + count($nyxara->abilities) + count($nyxara->cons);
+
+    $this->get('/')->assertInertia(fn ($page) => $page->has('collection.cases', $lines + 3));
+
+    Storage::disk('public')->put('toys/nyxara/behind.webp', 'x');
+
+    $this->get('/products')->assertInertia(fn ($page) => $page
+        ->has('collection.cases', $lines + 4)
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->unique()->count() === $lines + 4
+            && collect($cases)->contains('id', 'nyxara:abilities:master-archer')
+            && collect($cases)->contains('id', 'nyxara:item:bow')
+            && collect($cases)->contains('name', 'The drawing behind the painting')));
+});
+
+test('with the switch on other characters keep their plain page', function () {
+    config(['story.toys' => true]);
+
+    $this->get('/characters/charlotte')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('storyToys', true)
+        ->missing('toys'));
+});
+
+test('her album lists the site tracks when it holds her songs', function () {
+    config(['story.toys' => true]);
+    $nyxara = Character::where('slug', 'nyxara')->firstOrFail();
+    MusicTrack::create(['character_id' => $nyxara->id, 'title' => 'Unbound', 'file_path' => 'music/unbound.mp3', 'sort_order' => 1]);
+
+    $this->get('/characters/nyxara')->assertInertia(fn ($page) => $page
+        ->has('character.music_tracks', 1)
+        ->where('character.music_tracks.0.title', 'Unbound'));
+});
+
+test('the seeder publishes porrima and the toy art without a porrima character', function () {
+    $dir = sys_get_temp_dir().'/sc-art-'.uniqid();
+    mkdir("{$dir}/characters", 0777, true);
+    mkdir("{$dir}/toys/nyxara", 0777, true);
+    file_put_contents("{$dir}/characters/porrima.webp", 'porrima-art');
+    file_put_contents("{$dir}/toys/nyxara/bow.webp", 'bow-art');
+    file_put_contents("{$dir}/toys/nyxara/figure.glb", 'figure');
+    file_put_contents("{$dir}/toys/nyxara/.gitkeep", '');
+    config(['story.art_path' => $dir]);
+
+    $this->seed(StorySeeder::class);
+    $this->seed(StorySeeder::class);
+
+    $disk = Storage::disk('public');
+    expect($disk->get('characters/porrima.webp'))->toBe('porrima-art')
+        ->and($disk->get('toys/nyxara/bow.webp'))->toBe('bow-art')
+        ->and($disk->get('toys/nyxara/figure.glb'))->toBe('figure')
+        ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
+    $disk->assertMissing('toys/nyxara/.gitkeep');
+});

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Character;
+use App\Services\StoryToys;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,8 +31,14 @@ class CharacterController extends Controller
             ])
             ->firstOrFail();
 
-        return Inertia::render('Characters/Show', [
+        $props = [
             'character' => $character->withImageVersions(),
-        ]);
+        ];
+
+        if (StoryToys::enabled() && ($toys = StoryToys::character($character))) {
+            $props['toys'] = $toys;
+        }
+
+        return Inertia::render('Characters/Show', $props);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Character;
+use App\Services\StoryToys;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -27,9 +28,15 @@ class HomeController extends Controller
             ])
             ->values();
 
-        return Inertia::render('Home/Index', [
+        $props = [
             'characters' => $characters,
             'banners' => $banners,
-        ]);
+        ];
+
+        if (StoryToys::enabled()) {
+            $props['toys'] = StoryToys::home();
+        }
+
+        return Inertia::render('Home/Index', $props);
     }
 }
