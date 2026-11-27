@@ -187,6 +187,36 @@ test('liam\'s wrench and loose panel turn on with their art, and the panel is co
         ]));
 });
 
+test('with the switch on Clyde gets his toy page with every line of his content', function () {
+    config(['story.toys' => true]);
+    $clyde = Character::where('slug', 'clyde')->firstOrFail();
+
+    $this->get('/characters/clyde')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('toys.page', 'clyde')
+        ->has('toys.eyes', 2)
+        ->where('toys.eyes.0.left', 54.3)
+        ->where('toys.eyes.1.left', 57.9)
+        ->has('toys.targets', 3)
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $clyde->traits)
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $clyde->abilities)
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $clyde->cons)
+        // No art published in this test: no secret to find.
+        ->where('toys.secret', null)
+        ->where('character.description', $clyde->description)
+        ->where('character.tagline', $clyde->tagline));
+});
+
+test('clyde\'s soot plate turns on with its drawing and is collectable', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/clyde/schematic.webp', 'x');
+
+    $this->get('/characters/clyde')->assertInertia(fn ($page) => $page
+        ->where('toys.secret.id', 'clyde:secret:soot-plate')
+        ->where('toys.secret.found', 'The drawing under the soot')
+        ->where('toys.secret.image', fn ($src) => str_starts_with($src, 'toys/clyde/schematic.webp?v='))
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['clyde:secret:soot-plate']));
+});
+
 test('with the switch on other characters keep their plain page', function () {
     config(['story.toys' => true]);
 
@@ -217,6 +247,8 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     mkdir("{$dir}/toys/liam", 0777, true);
     file_put_contents("{$dir}/toys/liam/wrench.webp", 'wrench-art');
     file_put_contents("{$dir}/toys/liam/sketch.webp", 'sketch-art');
+    mkdir("{$dir}/toys/clyde", 0777, true);
+    file_put_contents("{$dir}/toys/clyde/schematic.webp", 'schematic-art');
     config(['story.art_path' => $dir]);
 
     $this->seed(StorySeeder::class);
@@ -229,6 +261,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/nyxara/tail.webp'))->toBe('tail-art')
         ->and($disk->get('toys/liam/wrench.webp'))->toBe('wrench-art')
         ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
+        ->and($disk->get('toys/clyde/schematic.webp'))->toBe('schematic-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
     $disk->assertMissing('toys/nyxara/.gitkeep');
 });

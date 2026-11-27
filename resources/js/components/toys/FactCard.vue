@@ -8,6 +8,8 @@
 // The card does not decide anything: it reports `point` (the pointer came
 // onto it, mouse or touch) and `press` (click, tap, Enter or Space) and the
 // page chooses what reveals it. Style it from the page with :deep(.fact).
+// The optional `line` slot draws the open line itself (Clyde's readout); it
+// must keep the whole text in the DOM so the accessible name stays complete.
 
 defineProps<{
     text: string;
@@ -31,7 +33,9 @@ const emit = defineEmits<{
         <span class="hardware" aria-hidden="true"
             ><slot name="hardware"
         /></span>
-        <span v-if="open" class="line">{{ text }}</span>
+        <span v-if="open" class="line"
+            ><slot name="line">{{ text }}</slot></span
+        >
         <template v-else>
             <span class="sr-only">{{ text }}</span>
             <span class="cover" aria-hidden="true"><slot name="cover" /></span>

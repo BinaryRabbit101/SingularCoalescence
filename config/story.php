@@ -111,7 +111,22 @@ return [
                 ],
             ],
         ],
-        'clyde' => ['card' => 'scan'],
+        'clyde' => [
+            'card' => 'scan',
+            'page' => 'clyde',
+            // Where his beams start: two points on the red visor of the 3:4
+            // portrait, in percent of its width and height.
+            'eyes' => [
+                ['left' => 54.3, 'top' => 11.2],
+                ['left' => 57.9, 'top' => 11.4],
+            ],
+            'secret' => [
+                'key' => 'soot-plate',
+                'image' => 'toys/clyde/schematic.webp',
+                'alt' => 'Clyde drawn in his anime style, the red eye of his helmet glowing',
+                'found' => 'The drawing under the soot',
+            ],
+        ],
         'barnabas' => ['card' => 'glare'],
     ],
 
