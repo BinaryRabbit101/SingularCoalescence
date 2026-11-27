@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
                 :alt="`${character.name} action`"
             />
 
-            <!-- Charlotte: two bodies slide together, then she is one -->
+            <!-- Charlotte: two copies drift a short way apart, then she is one -->
             <template v-if="effect === 'merge' && portrait">
                 <img
                     :src="portrait"
@@ -293,10 +293,10 @@ onBeforeUnmount(() => {
         opacity: 0.92;
     }
     .toy-merge:is(:hover, :focus-visible, .is-playing) .toy-twin-a {
-        transform: translateX(15.5%);
+        transform: translateX(-7.75%);
     }
     .toy-merge:is(:hover, :focus-visible, .is-playing) .toy-twin-b {
-        transform: translateX(-15.5%);
+        transform: translateX(7.75%);
     }
     .toy-merge:is(:hover, :focus-visible, .is-playing) .toy-glow {
         opacity: 1;
