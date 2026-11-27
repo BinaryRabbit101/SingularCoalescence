@@ -143,6 +143,47 @@ test('barnabas collects only the hidden secrets, not the targets or fetched item
         ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['nyxara:secret:hole-disc']));
 });
 
+test('with the switch on Liam gets his toy page with every line of his content', function () {
+    config(['story.toys' => true]);
+    $liam = Character::where('slug', 'liam')->firstOrFail();
+
+    $this->get('/characters/liam')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('toys.page', 'liam')
+        ->has('toys.targets', 3)
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->traits)
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->abilities)
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->cons)
+        // No art published in this test: no wrench and no secret to find.
+        ->where('toys.tool', null)
+        ->where('toys.secret', null)
+        ->where('character.description', $liam->description)
+        ->where('character.tagline', $liam->tagline));
+});
+
+test('liam\'s wrench and loose panel turn on with their art, and the panel is collectable', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/liam/wrench.webp', 'x');
+
+    // The wrench alone: the secret still waits for its sketch.
+    $this->get('/characters/liam')->assertInertia(fn ($page) => $page
+        ->where('toys.tool.image', fn ($src) => str_starts_with($src, 'toys/liam/wrench.webp?v='))
+        ->where('toys.tool.alt', "His father's wrench")
+        ->where('toys.secret', null)
+        ->has('collection.cases', 0));
+
+    Storage::disk('public')->put('toys/liam/sketch.webp', 'x');
+    Storage::disk('public')->put('toys/nyxara/behind.webp', 'x');
+
+    $this->get('/characters/liam')->assertInertia(fn ($page) => $page
+        ->where('toys.secret.id', 'liam:secret:loose-panel')
+        ->where('toys.secret.found', 'The sketch behind the loose panel')
+        ->where('toys.secret.image', fn ($src) => str_starts_with($src, 'toys/liam/sketch.webp?v='))
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === [
+            'liam:secret:loose-panel',
+            'nyxara:secret:hole-disc',
+        ]));
+});
+
 test('with the switch on other characters keep their plain page', function () {
     config(['story.toys' => true]);
 
@@ -169,6 +210,9 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     file_put_contents("{$dir}/toys/nyxara/bow.webp", 'bow-art');
     file_put_contents("{$dir}/toys/nyxara/figure.glb", 'figure');
     file_put_contents("{$dir}/toys/nyxara/.gitkeep", '');
+    mkdir("{$dir}/toys/liam", 0777, true);
+    file_put_contents("{$dir}/toys/liam/wrench.webp", 'wrench-art');
+    file_put_contents("{$dir}/toys/liam/sketch.webp", 'sketch-art');
     config(['story.art_path' => $dir]);
 
     $this->seed(StorySeeder::class);
@@ -178,6 +222,8 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     expect($disk->get('characters/porrima.webp'))->toBe('porrima-art')
         ->and($disk->get('toys/nyxara/bow.webp'))->toBe('bow-art')
         ->and($disk->get('toys/nyxara/figure.glb'))->toBe('figure')
+        ->and($disk->get('toys/liam/wrench.webp'))->toBe('wrench-art')
+        ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
     $disk->assertMissing('toys/nyxara/.gitkeep');
 });

@@ -3,7 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import DiaryPageFlip from '@/components/DiaryPageFlip.vue';
-import NyxaraPage from '@/components/toys/nyxara/NyxaraPage.vue';
+import { toyPages } from '@/components/toys/pages';
 import PublicLayout from '@/layouts/PublicLayout.vue';
 import type { CharacterToys } from '@/types/toys';
 
@@ -48,6 +48,11 @@ const props = defineProps<{
     toys?: CharacterToys;
 }>();
 
+// The character's toy page, when the toys switch sent one we have.
+const toyPage = computed(() =>
+    props.toys ? (toyPages[props.toys.page] ?? null) : null,
+);
+
 const tabs = computed(() => {
     const list: ['about' | 'diary' | 'music', string][] = [['about', 'About']];
 
@@ -69,8 +74,9 @@ const activeTab = ref<'about' | 'diary' | 'music'>('about');
     <Head :title="character.name" />
 
     <!-- Toy page (toys switch on); otherwise the plain page below -->
-    <NyxaraPage
-        v-if="toys?.page === 'nyxara'"
+    <component
+        :is="toyPage"
+        v-if="toyPage && toys"
         :character="character"
         :toys="toys"
     />

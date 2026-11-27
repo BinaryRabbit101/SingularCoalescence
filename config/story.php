@@ -40,9 +40,13 @@ return [
     | toy off (the page still works).
     |
     | 'card' : the home page cast card effect (merge, stars, aura, scan, glare).
-    | 'page' : the toy page Characters/Show swaps in, if any.
-    | Findable things (targets, fetched items, secrets) feed Barnabas's
-    | collection; see App\Support\StoryToys::findables().
+    | 'page' : the toy page Characters/Show swaps in, if any (the page keys are
+    |          listed in resources/js/components/toys/pages.ts).
+    | 'tool' : the object the page hands the visitor ({image, alt}).
+    | 'secret' : the page's one hidden secret ({key, found, image?, alt?}),
+    |          collected as "<slug>:secret:<key>".
+    | Only the hidden secrets (Nyxara's hole_disc and each 'secret') feed
+    | Barnabas's collection; see App\Services\StoryToys::findables().
     */
     'character_toys' => [
         'charlotte' => [
@@ -50,7 +54,21 @@ return [
             // The end state of her card: the merged form. Not a character row.
             'merged_image' => 'characters/porrima.webp',
         ],
-        'liam' => ['card' => 'stars'],
+        'liam' => [
+            'card' => 'stars',
+            'page' => 'liam',
+            // His father's wrench, cut from the anime prop sheet.
+            'tool' => [
+                'image' => 'toys/liam/wrench.webp',
+                'alt' => "His father's wrench",
+            ],
+            'secret' => [
+                'key' => 'loose-panel',
+                'image' => 'toys/liam/sketch.webp',
+                'alt' => 'Liam drawn in his anime style, wide-eyed, on sketch paper',
+                'found' => 'The sketch behind the loose panel',
+            ],
+        ],
         'nyxara' => [
             'card' => 'aura',
             'page' => 'nyxara',

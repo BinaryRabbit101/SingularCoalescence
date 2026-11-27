@@ -82,6 +82,8 @@ class StoryToys
                 'alt' => (string) ($hole['alt'] ?? ''),
                 'found' => (string) ($hole['found'] ?? 'A secret'),
             ] : null,
+            'tool' => self::tool($toys['tool'] ?? null),
+            'secret' => self::secret($character->slug, $toys['secret'] ?? null),
             'fetch' => collect($toys['fetch'] ?? [])->map(fn (array $item) => [
                 'id' => "{$character->slug}:item:{$item['id']}",
                 'key' => (string) $item['id'],
@@ -98,9 +100,10 @@ class StoryToys
 
     /**
      * Every findable thing on the site, for Barnabas's collection: only the
-     * hidden secrets on the character toy pages (today Nyxara's Hole Disc find).
-     * The ordinary content cards (arrow targets, fetched items) are not part of
-     * it. A new secret becomes findable by adding its entry here.
+     * hidden secrets on the character toy pages (Nyxara's Hole Disc find, and
+     * each page's `secret` in config/story.php character_toys). The ordinary
+     * content cards (arrow targets, fetched items, fact cards) are not part of
+     * it. A new page's secret becomes findable by giving it a `secret` entry.
      *
      * @return list<array{id: string, name: string}>
      */
@@ -124,12 +127,56 @@ class StoryToys
         foreach ($characters as $character) {
             $page = self::character($character);
 
-            if ($page['hole_disc'] ?? null) {
-                $all[] = ['id' => $page['hole_disc']['id'], 'name' => $page['hole_disc']['found']];
+            foreach (['hole_disc', 'secret'] as $key) {
+                if ($page[$key] ?? null) {
+                    $all[] = ['id' => $page[$key]['id'], 'name' => $page[$key]['found']];
+                }
             }
         }
 
         return $all;
+    }
+
+    /**
+     * The object a toy page hands the visitor (Liam's wrench, Barnabas's staff):
+     * real art from the prop sheets. Null when its image is not published.
+     *
+     * @param  array<string, mixed>|null  $tool
+     * @return array{image: string, alt: string}|null
+     */
+    private static function tool(?array $tool): ?array
+    {
+        $image = self::url($tool['image'] ?? null);
+
+        return $image ? ['image' => $image, 'alt' => (string) ($tool['alt'] ?? '')] : null;
+    }
+
+    /**
+     * A page's one hidden secret, findable for Barnabas's collection as
+     * "<slug>:secret:<key>". Its image is optional; when one is named but not
+     * published the secret is off (and so not collectable) until it is.
+     *
+     * @param  array<string, mixed>|null  $secret
+     * @return array{id: string, found: string, image: string|null, alt: string}|null
+     */
+    private static function secret(string $slug, ?array $secret): ?array
+    {
+        if (empty($secret['key'])) {
+            return null;
+        }
+
+        $image = self::url($secret['image'] ?? null);
+
+        if (isset($secret['image']) && ! $image) {
+            return null;
+        }
+
+        return [
+            'id' => "{$slug}:secret:{$secret['key']}",
+            'found' => (string) ($secret['found'] ?? 'A secret'),
+            'image' => $image,
+            'alt' => (string) ($secret['alt'] ?? ''),
+        ];
     }
 
     /**

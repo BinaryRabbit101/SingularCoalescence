@@ -54,11 +54,27 @@ export interface HolePoint {
     y: number;
 }
 
+/** The object a page hands the visitor (Liam's wrench): real prop art. */
+export interface ToyTool {
+    image: string;
+    alt: string;
+}
+
+/** A page's one hidden secret; `id` is what Barnabas's collection stores. */
+export interface ToySecret {
+    id: string;
+    found: string;
+    image: string | null;
+    alt: string;
+}
+
 export interface CharacterToys {
     page: string;
     eyes: EyePoint[];
     targets: ToyTargetGroup[];
     hole_disc: HoleDisc | null;
+    tool: ToyTool | null;
+    secret: ToySecret | null;
     fetch: FetchItem[];
 }
 
