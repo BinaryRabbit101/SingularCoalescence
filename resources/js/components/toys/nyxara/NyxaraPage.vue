@@ -60,14 +60,13 @@ function toggleTorch(): void {
 function toggleDisc(): void {
     armed.value = !armed.value;
     hint.value = armed.value
-        ? 'Disc ready. Tap anywhere on her picture.'
+        ? 'Disc out. Move it over her picture, like a magnifying glass.'
         : 'Disc put away.';
 }
 
 function bored(): void {
-    armed.value = false;
     hint.value =
-        'You bored through the painting. Barnabas kept what was behind it.';
+        'You are looking through the painting. Barnabas kept what was behind it.';
 
     if (props.toys.hole_disc) {
         find(props.toys.hole_disc.id);
@@ -119,7 +118,11 @@ function bored(): void {
                             :aria-pressed="armed"
                             @click="toggleDisc"
                         >
-                            Use a Hole Disc
+                            {{
+                                armed
+                                    ? 'Put the Hole Disc away'
+                                    : 'Use a Hole Disc'
+                            }}
                         </button>
                     </div>
                     <p v-if="portrait" class="hint" aria-live="polite">

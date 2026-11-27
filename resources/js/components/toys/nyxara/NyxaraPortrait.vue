@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { EyePoint, HoleDisc } from '@/types/toys';
 
 // Nyxara's portrait in the dark: only her eyes glow and the pupils follow the
 // pointer; moving over it works as a torch. `lit` shows the whole painting.
-// With a Hole Disc armed, the next tap bores a round hole that shows the
-// picture behind the painting, aligned to the same frame.
+// While a Hole Disc is out, one round hole follows the pointer like a
+// magnifying glass and shows the picture behind the painting, aligned to the
+// same frame. Putting the disc away closes the hole.
 // Before the page is interactive (no scripts) the painting simply shows lit.
 
 const props = defineProps<{
@@ -20,7 +21,6 @@ const props = defineProps<{
 const emit = defineEmits<{ bored: [] }>();
 
 interface Hole {
-    id: number;
     x: number;
     y: number;
 }
@@ -28,13 +28,11 @@ interface Hole {
 // The hole is 30% of the frame's width across; the frame is 3:4.
 const HOLE_W = 30;
 const HOLE_H = (HOLE_W * 3) / 4;
-const MAX_HOLES = 6;
 
 const ready = ref(false);
 const frame = ref<HTMLElement | null>(null);
 const eyeEls = ref<HTMLElement[]>([]);
-const holes = ref<Hole[]>([]);
-let nextHole = 1;
+const hole = ref<Hole | null>(null);
 let frameRequest = 0;
 let pointer: { x: number; y: number } | null = null;
 
@@ -76,33 +74,50 @@ function torchAt(event: PointerEvent): void {
     el.style.setProperty('--my', `${event.clientY - r.top}px`);
 }
 
-function onDown(event: PointerEvent): void {
-    torchAt(event);
-    onWindowPointer(event);
-
+function moveHole(event: PointerEvent): void {
     if (!props.armed || !props.holeDisc || !frame.value) {
         return;
     }
 
     const r = frame.value.getBoundingClientRect();
-    holes.value = [
-        ...holes.value,
-        {
-            id: nextHole++,
-            x: ((event.clientX - r.left) / r.width) * 100,
-            y: ((event.clientY - r.top) / r.height) * 100,
-        },
-    ].slice(-MAX_HOLES);
-    emit('bored');
+    const first = hole.value === null;
+    hole.value = {
+        x: ((event.clientX - r.left) / r.width) * 100,
+        y: ((event.clientY - r.top) / r.height) * 100,
+    };
+
+    if (first) {
+        emit('bored');
+    }
 }
 
+function onMove(event: PointerEvent): void {
+    torchAt(event);
+    moveHole(event);
+}
+
+function onDown(event: PointerEvent): void {
+    torchAt(event);
+    onWindowPointer(event);
+    moveHole(event);
+}
+
+watch(
+    () => props.armed,
+    (armed) => {
+        if (!armed) {
+            hole.value = null;
+        }
+    },
+);
+
 // Place the behind picture inside a hole so it lines up with the frame.
-function behindStyle(hole: Hole): Record<string, string> {
+function behindStyle(at: Hole): Record<string, string> {
     return {
         width: `${(100 / HOLE_W) * 100}%`,
         height: `${(100 / HOLE_H) * 100}%`,
-        left: `${(-(hole.x - HOLE_W / 2) / HOLE_W) * 100}%`,
-        top: `${(-(hole.y - HOLE_H / 2) / HOLE_H) * 100}%`,
+        left: `${(-(at.x - HOLE_W / 2) / HOLE_W) * 100}%`,
+        top: `${(-(at.y - HOLE_H / 2) / HOLE_H) * 100}%`,
     };
 }
 
@@ -125,15 +140,14 @@ onBeforeUnmount(() => {
         ref="frame"
         class="frame"
         :class="{ day: lit || !ready, armed }"
-        @pointermove="torchAt"
+        @pointermove="onMove"
         @pointerdown="onDown"
     >
         <img class="dark" :src="image" alt="" draggable="false" />
         <img class="lit" :src="image" :alt="alt" draggable="false" />
 
         <div
-            v-for="hole in holes"
-            :key="hole.id"
+            v-if="hole"
             class="hole"
             :style="{
                 left: `${hole.x}%`,
@@ -145,7 +159,7 @@ onBeforeUnmount(() => {
             <img
                 v-if="holeDisc"
                 :src="`/storage/${holeDisc.image}`"
-                :alt="hole.id === holes[0]?.id ? holeDisc.alt : ''"
+                :alt="holeDisc.alt"
                 :style="behindStyle(hole)"
                 draggable="false"
             />

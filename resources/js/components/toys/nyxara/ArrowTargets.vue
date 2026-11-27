@@ -3,7 +3,8 @@ import { onMounted, ref } from 'vue';
 import { useCollection } from '@/composables/useCollection';
 import type { ToyTargetGroup } from '@/types/toys';
 
-// Her traits, abilities and cons as archery targets: tapping one fires an
+// Her traits, abilities and cons as archery targets: pointing at one (or
+// tapping it on a touch screen) fires an
 // arrow into it and reveals the line. Every line is in the HTML from the start
 // (screen readers and keyboards reach it through the button), and targets start
 // revealed before scripts run, under reduced motion, and once already found.
@@ -98,6 +99,7 @@ function shoot(id: string, event: MouseEvent): void {
                             hit: isOpen(item.id),
                             'just-hit': justHit[item.id],
                         }"
+                        @mouseenter="shoot(item.id, $event)"
                         @click="shoot(item.id, $event)"
                     >
                         <span class="bull" aria-hidden="true"></span>
@@ -107,7 +109,7 @@ function shoot(id: string, event: MouseEvent): void {
                         <template v-else>
                             <span class="sr-only">{{ item.text }}</span>
                             <span class="prompt" aria-hidden="true"
-                                >Tap to shoot</span
+                                >Aim here</span
                             >
                         </template>
                     </button>
