@@ -127,7 +127,23 @@ return [
                 'found' => 'The drawing under the soot',
             ],
         ],
-        'barnabas' => ['card' => 'glare'],
+        'barnabas' => [
+            'card' => 'glare',
+            'page' => 'barnabas',
+            // His emerald scepter, cut from an existing Studio painting of him
+            // (he has no prop sheet yet; see the report for how it was cut).
+            'tool' => [
+                'image' => 'toys/barnabas/staff.webp',
+                'alt' => 'His emerald scepter',
+            ],
+            // Only visible while his scepter has stopped time.
+            'secret' => [
+                'key' => 'stopped-time',
+                'image' => 'toys/barnabas/sketch.webp',
+                'alt' => 'Barnabas drawn in his anime style, beaming, on sketch paper',
+                'found' => 'The sketch caught in stopped time',
+            ],
+        ],
     ],
 
 ];

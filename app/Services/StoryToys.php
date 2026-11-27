@@ -107,7 +107,10 @@ class StoryToys
      * content cards (arrow targets, fetched items, fact cards) are not part of
      * it. A new page's secret becomes findable by giving it a `secret` entry.
      *
-     * @return list<array{id: string, name: string}>
+     * Each case carries the secret's picture (or null) so Barnabas's own page
+     * can show it in its case once found.
+     *
+     * @return list<array{id: string, name: string, image: string|null, alt: string}>
      */
     public static function findables(): array
     {
@@ -131,7 +134,12 @@ class StoryToys
 
             foreach (['hole_disc', 'secret'] as $key) {
                 if ($page[$key] ?? null) {
-                    $all[] = ['id' => $page[$key]['id'], 'name' => $page[$key]['found']];
+                    $all[] = [
+                        'id' => $page[$key]['id'],
+                        'name' => $page[$key]['found'],
+                        'image' => $page[$key]['image'] ?? null,
+                        'alt' => $page[$key]['alt'] ?? '',
+                    ];
                 }
             }
         }

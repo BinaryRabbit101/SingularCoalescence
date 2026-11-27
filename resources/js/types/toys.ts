@@ -83,4 +83,7 @@ export interface CharacterToys {
 export interface Findable {
     id: string;
     name: string;
+    /** The secret's picture (public-disk path), shown in its case once found. */
+    image?: string | null;
+    alt?: string;
 }

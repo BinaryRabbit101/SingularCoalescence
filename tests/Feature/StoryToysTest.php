@@ -217,6 +217,48 @@ test('clyde\'s soot plate turns on with its drawing and is collectable', functio
         ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['clyde:secret:soot-plate']));
 });
 
+test('with the switch on Barnabas gets his toy page with every line of his content', function () {
+    config(['story.toys' => true]);
+    $barnabas = Character::where('slug', 'barnabas')->firstOrFail();
+
+    $this->get('/characters/barnabas')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('toys.page', 'barnabas')
+        ->has('toys.targets', 3)
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->traits)
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->abilities)
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->cons)
+        // No art published in this test: no scepter and no secret to find.
+        ->where('toys.tool', null)
+        ->where('toys.secret', null)
+        ->where('character.description', $barnabas->description)
+        ->where('character.tagline', $barnabas->tagline));
+});
+
+test('barnabas\'s scepter and stopped-time secret turn on with their art, and his collection shows each secret\'s picture', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/barnabas/staff.webp', 'x');
+
+    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page
+        ->where('toys.tool.image', fn ($src) => str_starts_with($src, 'toys/barnabas/staff.webp?v='))
+        ->where('toys.tool.alt', 'His emerald scepter')
+        ->where('toys.secret', null)
+        ->has('collection.cases', 0));
+
+    Storage::disk('public')->put('toys/barnabas/sketch.webp', 'x');
+    Storage::disk('public')->put('toys/clyde/schematic.webp', 'x');
+
+    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page
+        ->where('toys.secret.id', 'barnabas:secret:stopped-time')
+        ->where('toys.secret.found', 'The sketch caught in stopped time')
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === [
+            'clyde:secret:soot-plate',
+            'barnabas:secret:stopped-time',
+        ])
+        ->where('collection.cases.1.name', 'The sketch caught in stopped time')
+        ->where('collection.cases.1.image', fn ($src) => str_starts_with($src, 'toys/barnabas/sketch.webp?v='))
+        ->where('collection.cases.0.image', fn ($src) => str_starts_with($src, 'toys/clyde/schematic.webp?v=')));
+});
+
 test('with the switch on other characters keep their plain page', function () {
     config(['story.toys' => true]);
 
@@ -249,6 +291,9 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     file_put_contents("{$dir}/toys/liam/sketch.webp", 'sketch-art');
     mkdir("{$dir}/toys/clyde", 0777, true);
     file_put_contents("{$dir}/toys/clyde/schematic.webp", 'schematic-art');
+    mkdir("{$dir}/toys/barnabas", 0777, true);
+    file_put_contents("{$dir}/toys/barnabas/staff.webp", 'staff-art');
+    file_put_contents("{$dir}/toys/barnabas/sketch.webp", 'barnabas-sketch-art');
     config(['story.art_path' => $dir]);
 
     $this->seed(StorySeeder::class);
@@ -262,6 +307,8 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/liam/wrench.webp'))->toBe('wrench-art')
         ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
         ->and($disk->get('toys/clyde/schematic.webp'))->toBe('schematic-art')
+        ->and($disk->get('toys/barnabas/staff.webp'))->toBe('staff-art')
+        ->and($disk->get('toys/barnabas/sketch.webp'))->toBe('barnabas-sketch-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
     $disk->assertMissing('toys/nyxara/.gitkeep');
 });
