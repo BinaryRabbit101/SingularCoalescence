@@ -4,16 +4,16 @@ import { computed, ref } from 'vue';
 import DiaryPageFlip from '@/components/DiaryPageFlip.vue';
 import ArrowTargets from '@/components/toys/nyxara/ArrowTargets.vue';
 import NyxaraPortrait from '@/components/toys/nyxara/NyxaraPortrait.vue';
-import TailFetch from '@/components/toys/nyxara/TailFetch.vue';
+import TailCurl from '@/components/toys/nyxara/TailCurl.vue';
 import TeleportDisc from '@/components/toys/TeleportDisc.vue';
 import type { Track } from '@/composables/useAudioPlayer';
 import { useCollection } from '@/composables/useCollection';
 import type { CharacterToys } from '@/types/toys';
 
 // Nyxara's page rebuilt around her abilities (toys switch on): eyes in the
-// dark and a torch, arrows that reveal her traits, abilities and cons, her tail
-// fetching what the Garage holds of hers, a Hole Disc, and a Teleportation
-// Disc home. Every piece of content from the plain page is still here.
+// dark and a torch, arrows that reveal her traits, abilities and cons, what the
+// Garage holds of hers laid out as cards her tail curls round when pointed at,
+// a Hole Disc, and a Teleportation Disc home. Every piece of content from the plain page is still here.
 
 interface DiaryEntry {
     id: number;
@@ -146,7 +146,7 @@ function bored(): void {
                 <h2 id="nyx-fetch" class="eyebrow">
                     What the Garage holds of hers
                 </h2>
-                <TailFetch
+                <TailCurl
                     :items="toys.fetch"
                     :tracks="character.music_tracks"
                 />
