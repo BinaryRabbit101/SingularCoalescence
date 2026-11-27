@@ -259,8 +259,41 @@ test('barnabas\'s scepter and stopped-time secret turn on with their art, and hi
         ->where('collection.cases.0.image', fn ($src) => str_starts_with($src, 'toys/clyde/schematic.webp?v=')));
 });
 
-test('with the switch on other characters keep their plain page', function () {
+test('with the switch on Charlotte gets her toy page with every line of her content and no merged form', function () {
     config(['story.toys' => true]);
+    $charlotte = Character::where('slug', 'charlotte')->firstOrFail();
+
+    $this->get('/characters/charlotte')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('toys.page', 'charlotte')
+        ->has('toys.targets', 3)
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $charlotte->traits)
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $charlotte->abilities)
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $charlotte->cons)
+        // No art published in this test: no secret to find.
+        ->where('toys.secret', null)
+        ->where('toys', fn ($toys) => ! str_contains(json_encode($toys), 'porrima'))
+        ->where('character.description', $charlotte->description)
+        ->where('character.tagline', $charlotte->tagline));
+
+    // Her home card keeps its merge effect.
+    $this->get('/')->assertInertia(fn ($page) => $page
+        ->where('toys.cards.charlotte.effect', 'merge'));
+});
+
+test('charlotte\'s stray cube turns on with its sketch and is collectable', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/charlotte/sketch.webp', 'x');
+
+    $this->get('/characters/charlotte')->assertInertia(fn ($page) => $page
+        ->where('toys.secret.id', 'charlotte:secret:stray-cube')
+        ->where('toys.secret.found', 'The sketch in the stray cube')
+        ->where('toys.secret.image', fn ($src) => str_starts_with($src, 'toys/charlotte/sketch.webp?v='))
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['charlotte:secret:stray-cube']));
+});
+
+test('with the switch on a character without a toy page keeps the plain page', function () {
+    config(['story.toys' => true]);
+    config(['story.character_toys.charlotte.page' => null]);
 
     $this->get('/characters/charlotte')->assertOk()->assertInertia(fn ($page) => $page
         ->where('storyToys', true)
@@ -294,6 +327,8 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     mkdir("{$dir}/toys/barnabas", 0777, true);
     file_put_contents("{$dir}/toys/barnabas/staff.webp", 'staff-art');
     file_put_contents("{$dir}/toys/barnabas/sketch.webp", 'barnabas-sketch-art');
+    mkdir("{$dir}/toys/charlotte", 0777, true);
+    file_put_contents("{$dir}/toys/charlotte/sketch.webp", 'charlotte-sketch-art');
     config(['story.art_path' => $dir]);
 
     $this->seed(StorySeeder::class);
@@ -309,6 +344,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/clyde/schematic.webp'))->toBe('schematic-art')
         ->and($disk->get('toys/barnabas/staff.webp'))->toBe('staff-art')
         ->and($disk->get('toys/barnabas/sketch.webp'))->toBe('barnabas-sketch-art')
+        ->and($disk->get('toys/charlotte/sketch.webp'))->toBe('charlotte-sketch-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
     $disk->assertMissing('toys/nyxara/.gitkeep');
 });

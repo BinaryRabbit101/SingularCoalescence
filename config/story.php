@@ -54,6 +54,16 @@ return [
             'card' => 'merge',
             // The end state of her card: the merged form. Not a character row.
             'merged_image' => 'characters/porrima.webp',
+            // Her page: Storage Cubes and a pair of Teleportation Discs. The
+            // merged form above is for the home card only, never her page.
+            'page' => 'charlotte',
+            // The one cube not on the shelves, on the desk in her portrait.
+            'secret' => [
+                'key' => 'stray-cube',
+                'image' => 'toys/charlotte/sketch.webp',
+                'alt' => 'Solaris and Eclipse drawn side by side in their anime style, on sketch paper',
+                'found' => 'The sketch in the stray cube',
+            ],
         ],
         'liam' => [
             'card' => 'stars',
