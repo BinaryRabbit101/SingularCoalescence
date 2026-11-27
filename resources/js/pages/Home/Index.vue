@@ -98,7 +98,7 @@ defineProps<{
                         background-clip: text;
                     "
                     >Singular</span
-                ><br class="sm:hidden" />
+                >{{ ' ' }}<br class="sm:hidden" />
                 <span
                     style="
                         background: linear-gradient(90deg, #8b5cf6, #f97316);
