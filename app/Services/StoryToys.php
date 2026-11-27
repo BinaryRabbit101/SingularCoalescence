@@ -83,6 +83,8 @@ class StoryToys
                 'found' => (string) ($hole['found'] ?? 'A secret'),
             ] : null,
             'tool' => self::tool($toys['tool'] ?? null),
+            // The painted tail that wraps a fetched card (Nyxara); null hides it.
+            'tail' => self::url($toys['tail'] ?? null),
             'secret' => self::secret($character->slug, $toys['secret'] ?? null),
             'fetch' => collect($toys['fetch'] ?? [])->map(fn (array $item) => [
                 'id' => "{$character->slug}:item:{$item['id']}",

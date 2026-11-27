@@ -75,6 +75,8 @@ export interface CharacterToys {
     hole_disc: HoleDisc | null;
     tool: ToyTool | null;
     secret: ToySecret | null;
+    /** Nyxara's painted tail strip (public-disk path), null when unpublished. */
+    tail: string | null;
     fetch: FetchItem[];
 }
 

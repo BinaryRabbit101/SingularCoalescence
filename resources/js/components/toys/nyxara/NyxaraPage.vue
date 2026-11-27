@@ -428,6 +428,7 @@ onBeforeUnmount(stopListening);
                 <TailCurl
                     :items="toys.fetch"
                     :tracks="character.music_tracks"
+                    :tail="toys.tail"
                 />
             </section>
 

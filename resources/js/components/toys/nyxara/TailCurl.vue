@@ -19,10 +19,12 @@ import type { FetchItem } from '@/types/toys';
 // round that card and lifts it a little; move away and it lets go. Nothing
 // moves on its own, and with reduced motion they are just cards.
 //
-// The tail is one SVG over the whole section. Its centre line is worked out in
-// pixels from the card's box (so it fits any card size), drawn as stacked
-// strokes that get thinner towards the tip, and revealed base to tip with one
-// shared stroke-dashoffset.
+// The tail is the painting the owner picked (tail.webp), bent along a centre
+// line worked out in pixels from the card's box (so it fits any card size).
+// One canvas over the whole section draws it as a textured strip with WebGL:
+// the line is sampled every couple of pixels and each sample gets a slice of
+// the picture, turned to the line's direction. The painted tip always rides
+// the front of the strip, so it grows base to tip and pulls back the same way.
 
 const FigureViewer = defineAsyncComponent(
     () => import('@/components/toys/FigureViewer.vue'),
@@ -31,6 +33,8 @@ const FigureViewer = defineAsyncComponent(
 const props = defineProps<{
     items: FetchItem[];
     tracks: Track[];
+    // Public-disk path of the painted tail; no tail without it.
+    tail?: string | null;
 }>();
 
 const audio = useAudioPlayer();
@@ -47,42 +51,41 @@ const BOW = 9;
 const CUT = 12;
 const LIFT = 5;
 
-// Thick to thin. `trail` is how far behind the tip each stroke stops, so the
-// taper always sits at the tip, however far the tail has reached.
-const STAGES = [
-    { width: 28, trail: 320 },
-    { width: 23, trail: 200 },
-    { width: 17, trail: 116 },
-    { width: 11, trail: 52 },
-    { width: 5, trail: 0 },
-];
-
-// Each coat draws every stage again, back to front: a ragged dark fur edge,
-// the near-black body, and a soft sheen nudged up and left (light from the top
-// left) for roundness. Behind them, pale hair strands stick out all round.
-const COATS = [
-    { name: 'fringe', filter: 'fringe', scale: 1, extra: 4, shift: undefined },
-    { name: 'fur', filter: 'fur', scale: 1, extra: 0, shift: undefined },
-    {
-        name: 'sheen',
-        filter: 'fur',
-        scale: 0.3,
-        extra: 0,
-        shift: 'translate(-2 -3)',
-    },
-];
-const STRANDS = 12;
+// tail.webp, in its own pixels: the straightened painting on the top row
+// (bushy base on the left, rounded tip on the right) and, on the row under
+// it, a stretch of its plain middle whose ends were cross-faded so it repeats
+// without a seam. Long paths repeat that tile; the base and tip never repeat.
+const ART = {
+    length: 1480, // the painting's length
+    height: 116, // each row's height; the fur's centre line is the middle
+    body: 85, // how thick the fur is across the middle
+    baseEnd: 226, // where the bushy base settles into the middle
+    tipStart: 1166, // where the tip's taper and rounded end begin
+    fade: 60, // the tip piece blends in over this much, in front of the body
+    loopFrom: 626, // where the tile slots into the middle
+    loop: 440, // the tile's length
+};
+// On screen: the fur's thickness at the middle (CSS px), how far the middle
+// may stretch or squeeze before a tile is added, the sampling step, the
+// canvas's spill room past the section and the reach/let-go timing.
+const BODY = 28;
+const STRETCH = 1.5;
+const SQUEEZE = 0.5;
+const STEP = 2;
+// How far either side of a slice its direction is judged; wider rounds the
+// outside of tight bends instead of creasing them.
+const TURN = 10;
+const SPILL_X = 14; // fits inside the page gutter at phone width
+const SPILL_Y = 30;
+const DURATION = 650;
 
 const holds = ref<HTMLElement | null>(null);
 const spine = ref<SVGPathElement | null>(null);
+const canvas = ref<HTMLCanvasElement | null>(null);
 const cards = new Map<string, HTMLElement>();
 
 const active = ref<string | null>(null);
-const shape = ref<{ d: string; total: number; w: number; h: number } | null>(
-    null,
-);
-const offset = ref(0);
-const snap = ref(true);
+const shape = ref<{ d: string; w: number; h: number } | null>(null);
 const figureWanted = ref(false);
 let token = 0;
 
@@ -232,8 +235,387 @@ function tailPath(card: HTMLElement, h: number): string {
     );
 }
 
-function frame(): Promise<void> {
-    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+// The measured centre line: a point every pixel along it, in section px.
+type Line = { total: number; points: Float32Array; w: number; h: number };
+// One run of the picture laid along the line: path px d0..d1 show picture px
+// u0..u1 of a row.
+type Piece = { d0: number; d1: number; u0: number; u1: number; row: number };
+type Layout = { pieces: Piece[]; scale: number; front: number };
+
+let line: Line | null = null;
+let layout: Layout | null = null;
+// How far along the line the tail reaches (px), and where it is heading.
+let reached = 0;
+let goal = 0;
+let animation = 0;
+
+function pointAt(d: number): Point {
+    const pts = line!.points;
+    const last = pts.length / 2 - 1;
+    const at = Math.min(Math.max(d, 0), last);
+    const i = Math.min(Math.floor(at), last - 1);
+    const t = at - i;
+
+    return [
+        pts[i * 2] + (pts[i * 2 + 2] - pts[i * 2]) * t,
+        pts[i * 2 + 1] + (pts[i * 2 + 3] - pts[i * 2 + 1]) * t,
+    ];
+}
+
+// The picture's pieces for a line this long: base and tip at their natural
+// size, the middle stretched (up to STRETCH) with as few tiles as fit.
+function lay(total: number): Layout {
+    let scale = BODY / ART.body;
+    const frontSrc = ART.length - (ART.tipStart - ART.fade);
+    const fixed = ART.baseEnd + frontSrc;
+    const middle = ART.tipStart - ART.fade - ART.baseEnd;
+    const wanted = total / scale - fixed;
+    let tiles = 0;
+    let stretch = SQUEEZE;
+
+    if (wanted < middle * SQUEEZE) {
+        scale = total / (fixed + middle * SQUEEZE);
+    } else {
+        tiles = Math.max(0, Math.ceil((wanted / STRETCH - middle) / ART.loop));
+        stretch = wanted / (middle + tiles * ART.loop);
+    }
+
+    const pieces: Piece[] = [];
+    let d = 0;
+    const add = (u0: number, u1: number, row: number, k: number) => {
+        pieces.push({ d0: d, d1: d + (u1 - u0) * k, u0, u1, row });
+        d += (u1 - u0) * k;
+    };
+
+    add(0, ART.baseEnd, 0, scale);
+    add(ART.baseEnd, ART.loopFrom, 0, scale * stretch);
+
+    for (let i = 0; i < tiles; i++) {
+        add(0, ART.loop, 1, scale * stretch);
+    }
+
+    add(ART.loopFrom, ART.tipStart - ART.fade, 0, scale * stretch);
+    add(ART.tipStart - ART.fade, ART.length, 0, scale);
+
+    return { pieces, scale, front: frontSrc * scale };
+}
+
+// --- WebGL: one textured triangle list, drawn fresh each frame ------------
+
+let gl: WebGLRenderingContext | null = null;
+let program: WebGLProgram | null = null;
+let buffer: WebGLBuffer | null = null;
+let texture: WebGLTexture | null = null;
+let ready = false;
+
+const VERTEX = `
+attribute vec2 a_pos;
+attribute vec2 a_uv;
+attribute float a_alpha;
+uniform vec2 u_size;
+varying vec2 v_uv;
+varying float v_alpha;
+varying vec2 v_pos;
+void main() {
+    v_uv = a_uv;
+    v_alpha = a_alpha;
+    v_pos = a_pos;
+    vec2 clip = a_pos / u_size * 2.0 - 1.0;
+    gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
+}`;
+
+// The tail comes out of the dark: it fades in round the section's corner.
+const FRAGMENT = `
+precision mediump float;
+uniform sampler2D u_art;
+uniform vec2 u_corner;
+varying vec2 v_uv;
+varying float v_alpha;
+varying vec2 v_pos;
+void main() {
+    float fade = clamp((distance(v_pos, u_corner) / 64.0 - 0.3) / 0.7, 0.0, 1.0);
+    gl_FragColor = texture2D(u_art, v_uv) * v_alpha * fade;
+}`;
+
+function compile(
+    g: WebGLRenderingContext,
+    type: number,
+    source: string,
+): WebGLShader | null {
+    const shader = g.createShader(type);
+
+    if (!shader) {
+        return null;
+    }
+
+    g.shaderSource(shader, source);
+    g.compileShader(shader);
+
+    return g.getShaderParameter(shader, g.COMPILE_STATUS) ? shader : null;
+}
+
+function setUp(): void {
+    const el = canvas.value;
+
+    if (!el || !props.tail || gl) {
+        return;
+    }
+
+    const options: WebGLContextAttributes = {
+        premultipliedAlpha: true,
+        antialias: true,
+    };
+    const g: WebGLRenderingContext | null =
+        el.getContext('webgl2', options) ?? el.getContext('webgl', options);
+
+    if (!g) {
+        return;
+    }
+
+    const vs = compile(g, g.VERTEX_SHADER, VERTEX);
+    const fs = compile(g, g.FRAGMENT_SHADER, FRAGMENT);
+    const p = g.createProgram();
+
+    if (!vs || !fs || !p) {
+        return;
+    }
+
+    g.attachShader(p, vs);
+    g.attachShader(p, fs);
+    g.linkProgram(p);
+
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) {
+        return;
+    }
+
+    gl = g;
+    program = p;
+    buffer = g.createBuffer();
+    texture = g.createTexture();
+
+    const img = new Image();
+    img.decoding = 'async';
+    img.onload = () => {
+        if (gl !== g) {
+            return;
+        }
+
+        const two =
+            typeof WebGL2RenderingContext !== 'undefined' &&
+            g instanceof WebGL2RenderingContext;
+        g.bindTexture(g.TEXTURE_2D, texture);
+        g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+        g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR);
+
+        // WebGL 1 cannot mipmap a picture this shape; plain smoothing then.
+        if (two) {
+            g.generateMipmap(g.TEXTURE_2D);
+            g.texParameteri(
+                g.TEXTURE_2D,
+                g.TEXTURE_MIN_FILTER,
+                g.LINEAR_MIPMAP_LINEAR,
+            );
+        } else {
+            g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, g.LINEAR);
+        }
+
+        ready = true;
+        draw();
+    };
+    img.src = `/storage/${props.tail}`;
+}
+
+// Picture px u of a row, as texture coordinates (top or bottom edge).
+function texU(u: number): number {
+    return u / ART.length;
+}
+
+// Appends one piece's slices between path px a and b. `alpha` gives each
+// slice's strength from its picture px (the tip's blend-in).
+function slices(
+    out: number[],
+    piece: Piece,
+    a: number,
+    b: number,
+    alpha: (u: number) => number,
+): void {
+    if (b - a < 0.01) {
+        return;
+    }
+
+    const half = (ART.height * layout!.scale) / 2;
+    const top = piece.row / 2;
+    const bottom = (piece.row + 1) / 2;
+    const per = (piece.u1 - piece.u0) / (piece.d1 - piece.d0);
+    let prev: number[] | null = null;
+
+    for (let d = a; ; d = Math.min(d + STEP, b)) {
+        const [x, y] = pointAt(d);
+        const [x0, y0] = pointAt(d - TURN);
+        const [x1, y1] = pointAt(d + TURN);
+        const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+        const nx = (-(y1 - y0) / len) * half;
+        const ny = ((x1 - x0) / len) * half;
+        const u = piece.u0 + (d - piece.d0) * per;
+        const s = texU(u);
+        const k = alpha(u);
+        const ox = x + SPILL_X;
+        const oy = y + SPILL_Y;
+        const next = [
+            ox - nx,
+            oy - ny,
+            s,
+            top,
+            k,
+            ox + nx,
+            oy + ny,
+            s,
+            bottom,
+            k,
+        ];
+
+        if (prev) {
+            const l0 = prev.slice(0, 5);
+            const r0 = prev.slice(5);
+            const l1 = next.slice(0, 5);
+            const r1 = next.slice(5);
+            out.push(...l0, ...r0, ...l1, ...r0, ...r1, ...l1);
+        }
+
+        prev = next;
+
+        if (d >= b) {
+            break;
+        }
+    }
+}
+
+// Draws the tail reaching `reached` px along the line: the body behind, and
+// the painted tip (with a short blend-in) always at the front.
+function draw(): void {
+    const g = gl;
+    const el = canvas.value;
+
+    if (!g || !program || !el) {
+        return;
+    }
+
+    g.viewport(0, 0, el.width, el.height);
+    g.clearColor(0, 0, 0, 0);
+    g.clear(g.COLOR_BUFFER_BIT);
+
+    if (!ready || !line || !layout || reached < 0.5) {
+        return;
+    }
+
+    const verts: number[] = [];
+    const { pieces, scale, front } = layout;
+    const tipFrom = ART.tipStart - ART.fade;
+    const bodyEnd = reached - front + ART.fade * scale;
+
+    for (const piece of pieces) {
+        slices(verts, piece, piece.d0, Math.min(piece.d1, bodyEnd), () => 1);
+    }
+
+    const lead = reached - front;
+    slices(
+        verts,
+        {
+            d0: lead,
+            d1: reached,
+            u0: tipFrom,
+            u1: ART.length,
+            row: 0,
+        },
+        Math.max(lead, 0),
+        reached,
+        (u) => Math.min(Math.max((u - tipFrom) / ART.fade, 0), 1),
+    );
+
+    if (!verts.length) {
+        return;
+    }
+
+    g.useProgram(program);
+    g.bindBuffer(g.ARRAY_BUFFER, buffer);
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array(verts), g.STREAM_DRAW);
+
+    const stride = 5 * 4;
+    const attrs: [string, number, number][] = [
+        ['a_pos', 2, 0],
+        ['a_uv', 2, 8],
+        ['a_alpha', 1, 16],
+    ];
+
+    for (const [name, size, offset] of attrs) {
+        const loc = g.getAttribLocation(program, name);
+        g.enableVertexAttribArray(loc);
+        g.vertexAttribPointer(loc, size, g.FLOAT, false, stride, offset);
+    }
+
+    const cssW = line.w + SPILL_X * 2;
+    const cssH = line.h + SPILL_Y * 2;
+    g.uniform2f(g.getUniformLocation(program, 'u_size'), cssW, cssH);
+    g.uniform2f(
+        g.getUniformLocation(program, 'u_corner'),
+        SPILL_X,
+        SPILL_Y + line.h,
+    );
+    g.activeTexture(g.TEXTURE0);
+    g.bindTexture(g.TEXTURE_2D, texture);
+    g.uniform1i(g.getUniformLocation(program, 'u_art'), 0);
+    g.enable(g.BLEND);
+    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    g.drawArrays(g.TRIANGLES, 0, verts.length / 5);
+}
+
+// The same easing the old CSS transition used: cubic-bezier(.25,.8,.25,1).
+function ease(x: number): number {
+    const bez = (t: number, p1: number, p2: number) =>
+        3 * (1 - t) * (1 - t) * t * p1 + 3 * (1 - t) * t * t * p2 + t * t * t;
+    let lo = 0;
+    let hi = 1;
+
+    for (let i = 0; i < 24; i++) {
+        const mid = (lo + hi) / 2;
+
+        if (bez(mid, 0.25, 0.25) < x) {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+
+    return bez((lo + hi) / 2, 0.8, 1);
+}
+
+function moveTo(target: number): void {
+    cancelAnimationFrame(animation);
+    goal = target;
+    const from = reached;
+    const start = performance.now();
+
+    const step = (now: number) => {
+        const t = Math.min((now - start) / DURATION, 1);
+        reached = from + (goal - from) * ease(t);
+        draw();
+
+        if (t < 1) {
+            animation = requestAnimationFrame(step);
+        }
+    };
+
+    animation = requestAnimationFrame(step);
+}
+
+function stillWanted(): boolean {
+    return (
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
 }
 
 // Lays the tail's path out round the held card and measures it. False when
@@ -243,42 +625,68 @@ async function measure(): Promise<boolean> {
     const box = holds.value;
     const card = id ? cards.get(id) : undefined;
 
-    if (!box || !card) {
+    if (!box || !card || !props.tail || stillWanted()) {
         return false;
     }
 
     const w = box.clientWidth;
     const h = box.clientHeight;
-    shape.value = { d: tailPath(card, h), total: 0, w, h };
+    shape.value = { d: tailPath(card, h), w, h };
     await nextTick();
 
-    if (active.value !== id || !spine.value || !shape.value) {
+    const path = spine.value;
+
+    if (active.value !== id || !path) {
         return false;
     }
 
-    shape.value = { ...shape.value, total: spine.value.getTotalLength() };
+    const total = path.getTotalLength();
+    const count = Math.ceil(total) + 1;
+    const points = new Float32Array(count * 2);
+
+    for (let i = 0; i < count; i++) {
+        const p = path.getPointAtLength(Math.min(i, total));
+        points[i * 2] = p.x;
+        points[i * 2 + 1] = p.y;
+    }
+
+    const old = line?.total ?? 0;
+    line = { total, points, w, h };
+    layout = lay(total);
+
+    setUp();
+    const el = canvas.value;
+
+    if (el) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 3);
+        el.width = Math.round((w + SPILL_X * 2) * dpr);
+        el.height = Math.round((h + SPILL_Y * 2) * dpr);
+    }
+
+    // A resize while held keeps the same share of the way along.
+    if (old > 0) {
+        reached = (reached / old) * total;
+        goal = (goal / old) * total;
+    }
+
+    draw();
 
     return true;
 }
 
 async function reach(): Promise<void> {
     const mine = ++token;
+    cancelAnimationFrame(animation);
+    reached = 0;
+    goal = 0;
+    draw();
 
-    if (!(await measure()) || mine !== token || !shape.value) {
+    if (!(await measure()) || mine !== token || !line) {
         return;
     }
 
-    snap.value = true;
-    offset.value = shape.value.total;
-    await frame();
-    await frame();
-
-    if (mine !== token) {
-        return;
-    }
-
-    snap.value = false;
-    offset.value = 0;
+    reached = 0;
+    moveTo(line.total);
 }
 
 function curl(item: FetchItem): void {
@@ -301,8 +709,7 @@ function letGo(id?: string): void {
 
     token++;
     active.value = null;
-    snap.value = false;
-    offset.value = shape.value?.total ?? 0;
+    moveTo(0);
 }
 
 function onPointerEnter(event: PointerEvent, item: FetchItem): void {
@@ -394,6 +801,9 @@ onBeforeUnmount(() => {
     resizer?.disconnect();
     watcher?.disconnect();
     token++;
+    cancelAnimationFrame(animation);
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    gl = null;
 });
 </script>
 
@@ -514,137 +924,16 @@ onBeforeUnmount(() => {
             </article>
         </div>
 
+        <!-- Only measures the centre line; nothing of it is drawn. -->
         <svg
             v-if="shape"
-            class="tail"
-            :class="{ snap }"
+            class="spine-host"
             :viewBox="`0 0 ${shape.w} ${shape.h}`"
-            :style="{ '--off': `${offset}px` }"
             aria-hidden="true"
         >
-            <defs>
-                <radialGradient
-                    :id="`${uid}-fade`"
-                    gradientUnits="userSpaceOnUse"
-                    cx="0"
-                    :cy="shape.h"
-                    r="64"
-                >
-                    <stop offset="0.3" stop-color="#000" />
-                    <stop offset="1" stop-color="#fff" />
-                </radialGradient>
-                <mask
-                    :id="`${uid}-mask`"
-                    maskUnits="userSpaceOnUse"
-                    x="-40"
-                    y="-40"
-                    :width="shape.w + 80"
-                    :height="shape.h + 80"
-                >
-                    <rect
-                        x="-40"
-                        y="-40"
-                        :width="shape.w + 80"
-                        :height="shape.h + 80"
-                        :fill="`url(#${uid}-fade)`"
-                    />
-                </mask>
-                <mask
-                    :id="`${uid}-reach`"
-                    maskUnits="userSpaceOnUse"
-                    x="-40"
-                    y="-40"
-                    :width="shape.w + 80"
-                    :height="shape.h + 80"
-                >
-                    <path
-                        v-for="stage in STAGES"
-                        :key="stage.width"
-                        class="layer reach"
-                        :d="shape.d"
-                        :stroke-width="stage.width + STRANDS"
-                        :stroke-dasharray="`${Math.max(shape.total - stage.trail, 0)} ${shape.total * 3}`"
-                    />
-                </mask>
-                <filter
-                    :id="`${uid}-fringe`"
-                    filterUnits="userSpaceOnUse"
-                    x="-20"
-                    y="-20"
-                    :width="shape.w + 40"
-                    :height="shape.h + 40"
-                >
-                    <feTurbulence
-                        type="fractalNoise"
-                        baseFrequency="0.85"
-                        numOctaves="2"
-                        seed="7"
-                        result="noise"
-                    />
-                    <feDisplacementMap
-                        in="SourceGraphic"
-                        in2="noise"
-                        scale="12"
-                        xChannelSelector="R"
-                        yChannelSelector="G"
-                    />
-                </filter>
-                <filter
-                    :id="`${uid}-fur`"
-                    filterUnits="userSpaceOnUse"
-                    x="-20"
-                    y="-20"
-                    :width="shape.w + 40"
-                    :height="shape.h + 40"
-                >
-                    <feTurbulence
-                        type="fractalNoise"
-                        baseFrequency="0.85"
-                        numOctaves="2"
-                        seed="7"
-                        result="noise"
-                    />
-                    <feDisplacementMap
-                        in="SourceGraphic"
-                        in2="noise"
-                        scale="4"
-                        xChannelSelector="R"
-                        yChannelSelector="G"
-                    />
-                </filter>
-            </defs>
-
-            <path ref="spine" class="spine" :d="shape.d" />
-
-            <g v-if="shape.total > 0" :mask="`url(#${uid}-mask)`">
-                <!-- Hair: fine stripes across a wide stroke, cut to the
-                     tail's grown, tapered outline by the reach mask. -->
-                <g :mask="`url(#${uid}-reach)`">
-                    <path
-                        class="strands"
-                        :d="shape.d"
-                        :stroke-width="STAGES[0].width + STRANDS * 2"
-                        :filter="`url(#${uid}-fringe)`"
-                    />
-                </g>
-                <g
-                    v-for="coat in COATS"
-                    :key="coat.name"
-                    :class="coat.name"
-                    :transform="coat.shift"
-                    :filter="`url(#${uid}-${coat.filter})`"
-                >
-                    <path
-                        v-for="stage in STAGES"
-                        :key="stage.width"
-                        class="layer"
-                        :d="shape.d"
-                        :stroke-width="stage.width * coat.scale + coat.extra"
-                        :stroke-dasharray="`${Math.max(shape.total - stage.trail, 0)} ${shape.total * 3}`"
-                    />
-                </g>
-            </g>
+            <path ref="spine" :d="shape.d" />
         </svg>
+        <canvas v-if="tail" ref="canvas" class="tail" aria-hidden="true" />
     </div>
 </template>
 
@@ -803,62 +1092,31 @@ onBeforeUnmount(() => {
     display: none;
 }
 
-.spine {
+.spine-host {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.spine-host path {
     fill: none;
-    stroke: none;
-}
-
-.layer {
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dashoffset: var(--off);
-}
-
-/* Black fur: a near-black body with a ragged edge and a pale violet-grey rim
-   on its lit side, so it still reads on the page's near-black background. */
-.strands {
-    fill: none;
-    stroke: #574d74;
-    stroke-dasharray: 1.2 2.6;
-}
-
-.reach {
-    stroke: #fff;
-}
-
-.fringe .layer {
-    stroke: #1b1825;
-}
-
-.fur .layer {
-    stroke: #0c0a12;
-}
-
-.sheen .layer {
-    stroke: #2f2a42;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    /* SPILL_X and SPILL_Y px of room, so the fur can run past the section. The
+       violet glow keeps her black fur's outline clear on the dark page. */
     .tail {
         position: absolute;
-        inset: 0;
+        inset: -30px -14px;
         z-index: 2;
         display: block;
-        width: 100%;
-        height: 100%;
-        /* The fur may spill a few px past the section's edge. */
-        overflow: visible;
+        width: calc(100% + 28px);
+        height: calc(100% + 60px);
         pointer-events: none;
-        filter: drop-shadow(0 0 6px rgba(139, 92, 246, 0.3));
-    }
-
-    .layer {
-        transition: stroke-dashoffset 650ms cubic-bezier(0.25, 0.8, 0.25, 1);
-    }
-
-    .tail.snap .layer {
-        transition: none;
+        filter: drop-shadow(0 0 1px rgba(167, 139, 250, 0.55))
+            drop-shadow(0 0 7px rgba(139, 92, 246, 0.45));
     }
 
     .card {

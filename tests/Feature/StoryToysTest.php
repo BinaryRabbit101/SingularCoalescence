@@ -103,6 +103,7 @@ test('with the switch on Nyxara gets her toy page with every line of her content
         ->where('toys.fetch.0.image', null)
         ->where('toys.fetch.2.model', null)
         ->where('toys.hole_disc', null)
+        ->where('toys.tail', null)
         // The plain page's content is all still sent.
         ->where('character.description', $nyxara->description)
         ->has('character.diary_entries', 5));
@@ -113,8 +114,10 @@ test('the toy art turns on once it is published, cache-busted', function () {
     Storage::disk('public')->put('toys/nyxara/behind.webp', 'x');
     Storage::disk('public')->put('toys/nyxara/bow.webp', 'x');
     Storage::disk('public')->put('toys/nyxara/figure.glb', 'x');
+    Storage::disk('public')->put('toys/nyxara/tail.webp', 'x');
 
     $this->get('/characters/nyxara')->assertInertia(fn ($page) => $page
+        ->where('toys.tail', fn ($src) => str_starts_with($src, 'toys/nyxara/tail.webp?v='))
         ->where('toys.hole_disc.image', fn ($src) => str_starts_with($src, 'toys/nyxara/behind.webp?v='))
         ->where('toys.hole_disc.id', 'nyxara:secret:hole-disc')
         ->where('toys.fetch.0.image', fn ($src) => str_starts_with($src, 'toys/nyxara/bow.webp?v='))
@@ -209,6 +212,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     file_put_contents("{$dir}/characters/porrima.webp", 'porrima-art');
     file_put_contents("{$dir}/toys/nyxara/bow.webp", 'bow-art');
     file_put_contents("{$dir}/toys/nyxara/figure.glb", 'figure');
+    file_put_contents("{$dir}/toys/nyxara/tail.webp", 'tail-art');
     file_put_contents("{$dir}/toys/nyxara/.gitkeep", '');
     mkdir("{$dir}/toys/liam", 0777, true);
     file_put_contents("{$dir}/toys/liam/wrench.webp", 'wrench-art');
@@ -222,6 +226,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     expect($disk->get('characters/porrima.webp'))->toBe('porrima-art')
         ->and($disk->get('toys/nyxara/bow.webp'))->toBe('bow-art')
         ->and($disk->get('toys/nyxara/figure.glb'))->toBe('figure')
+        ->and($disk->get('toys/nyxara/tail.webp'))->toBe('tail-art')
         ->and($disk->get('toys/liam/wrench.webp'))->toBe('wrench-art')
         ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();

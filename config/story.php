@@ -43,6 +43,7 @@ return [
     | 'page' : the toy page Characters/Show swaps in, if any (the page keys are
     |          listed in resources/js/components/toys/pages.ts).
     | 'tool' : the object the page hands the visitor ({image, alt}).
+    | 'tail' : Nyxara's painted tail strip for her fetched cards.
     | 'secret' : the page's one hidden secret ({key, found, image?, alt?}),
     |          collected as "<slug>:secret:<key>".
     | Only the hidden secrets (Nyxara's hole_disc and each 'secret') feed
@@ -82,6 +83,9 @@ return [
                 'alt' => 'Nyxara drawn in her anime style, standing on sketch paper',
                 'found' => 'The drawing behind the painting',
             ],
+            // Her painted tail, straightened: the strip on top, a seamless
+            // middle tile under it (see TailCurl.vue for the layout numbers).
+            'tail' => 'toys/nyxara/tail.webp',
             'fetch' => [
                 [
                     'id' => 'bow',
