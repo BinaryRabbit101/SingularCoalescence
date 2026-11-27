@@ -91,22 +91,14 @@ defineProps<{
                 style="line-height: 1.05"
             >
                 <span
+                    class="inline-block"
                     style="
                         background: linear-gradient(90deg, #8b5cf6, #f97316);
                         -webkit-background-clip: text;
                         -webkit-text-fill-color: transparent;
                         background-clip: text;
                     "
-                    >Singular</span
-                >{{ ' ' }}<br class="sm:hidden" />
-                <span
-                    style="
-                        background: linear-gradient(90deg, #8b5cf6, #f97316);
-                        -webkit-background-clip: text;
-                        -webkit-text-fill-color: transparent;
-                        background-clip: text;
-                    "
-                    >Coalescence</span
+                    >Singular{{ ' ' }}<br class="sm:hidden" />Coalescence</span
                 >
             </h1>
             <p
