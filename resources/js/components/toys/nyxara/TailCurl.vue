@@ -11,15 +11,13 @@ import {
 import type { ComponentPublicInstance } from 'vue';
 import { useAudioPlayer } from '@/composables/useAudioPlayer';
 import type { Track } from '@/composables/useAudioPlayer';
-import { useCollection } from '@/composables/useCollection';
 import type { FetchItem } from '@/types/toys';
 
 // "What the Garage holds of hers": every item sits out as a plain card, all of
 // it readable and playable straight away. Point at a card (mouse over, keyboard
 // focus or a tap) and her black tail reaches in from the dark corner, curls
 // round that card and lifts it a little; move away and it lets go. Nothing
-// moves on its own, and with reduced motion they are just cards. The first
-// time a card is pointed at, its item counts as found for Barnabas.
+// moves on its own, and with reduced motion they are just cards.
 //
 // The tail is one SVG over the whole section. Its centre line is worked out in
 // pixels from the card's box (so it fits any card size), drawn as stacked
@@ -35,7 +33,6 @@ const props = defineProps<{
     tracks: Track[];
 }>();
 
-const { find } = useCollection();
 const audio = useAudioPlayer();
 const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
 
@@ -285,8 +282,6 @@ async function reach(): Promise<void> {
 }
 
 function curl(item: FetchItem): void {
-    find(item.id);
-
     if (item.key === 'figure') {
         figureWanted.value = true;
     }

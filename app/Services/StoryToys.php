@@ -97,10 +97,10 @@ class StoryToys
     }
 
     /**
-     * Every findable thing on the site, for Barnabas's collection: each target,
-     * each fetched item and each secret on every character's toy page. A new
-     * character page becomes findable by giving it a 'page' in
-     * config('story.character_toys') and building its entries here.
+     * Every findable thing on the site, for Barnabas's collection: only the
+     * hidden secrets on the character toy pages (today Nyxara's Hole Disc find).
+     * The ordinary content cards (arrow targets, fetched items) are not part of
+     * it. A new secret becomes findable by adding its entry here.
      *
      * @return list<array{id: string, name: string}>
      */
@@ -123,16 +123,6 @@ class StoryToys
 
         foreach ($characters as $character) {
             $page = self::character($character);
-
-            foreach ($page['targets'] ?? [] as $group) {
-                foreach ($group['items'] as $item) {
-                    $all[] = ['id' => $item['id'], 'name' => $item['text']];
-                }
-            }
-
-            foreach ($page['fetch'] ?? [] as $item) {
-                $all[] = ['id' => $item['id'], 'name' => $item['name']];
-            }
 
             if ($page['hole_disc'] ?? null) {
                 $all[] = ['id' => $page['hole_disc']['id'], 'name' => $page['hole_disc']['found']];

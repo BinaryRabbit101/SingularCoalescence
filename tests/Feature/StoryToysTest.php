@@ -121,21 +121,26 @@ test('the toy art turns on once it is published, cache-busted', function () {
         ->where('toys.fetch.2.model', fn ($src) => str_starts_with($src, 'toys/nyxara/figure.glb?v=')));
 });
 
-test('barnabas collects every target, fetched item and secret', function () {
+test('barnabas collects only the hidden secrets, not the targets or fetched items', function () {
     config(['story.toys' => true]);
-    $nyxara = Character::where('slug', 'nyxara')->firstOrFail();
-    $lines = count($nyxara->traits) + count($nyxara->abilities) + count($nyxara->cons);
+    Storage::disk('public')->put('toys/nyxara/bow.webp', 'x');
+    Storage::disk('public')->put('toys/nyxara/figure.glb', 'x');
 
-    $this->get('/')->assertInertia(fn ($page) => $page->has('collection.cases', $lines + 3));
+    // No secret art published yet: nothing to find.
+    $this->get('/')->assertInertia(fn ($page) => $page->has('collection.cases', 0));
 
     Storage::disk('public')->put('toys/nyxara/behind.webp', 'x');
 
     $this->get('/products')->assertInertia(fn ($page) => $page
-        ->has('collection.cases', $lines + 4)
-        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->unique()->count() === $lines + 4
-            && collect($cases)->contains('id', 'nyxara:abilities:master-archer')
-            && collect($cases)->contains('id', 'nyxara:item:bow')
-            && collect($cases)->contains('name', 'The drawing behind the painting')));
+        ->has('collection.cases', 1)
+        ->where('collection.cases.0.id', 'nyxara:secret:hole-disc')
+        ->where('collection.cases.0.name', 'The drawing behind the painting'));
+
+    // The targets and fetched items are still on her page, just not collected.
+    $this->get('/characters/nyxara')->assertInertia(fn ($page) => $page
+        ->has('toys.targets', 3)
+        ->has('toys.fetch', 3)
+        ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['nyxara:secret:hole-disc']));
 });
 
 test('with the switch on other characters keep their plain page', function () {

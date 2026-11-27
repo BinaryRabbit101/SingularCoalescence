@@ -1,19 +1,17 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useCollection } from '@/composables/useCollection';
 import type { ToyTargetGroup } from '@/types/toys';
 
 // Her traits, abilities and cons as archery targets: pointing at one (or
-// tapping it on a touch screen) fires an
-// arrow into it and reveals the line. Every line is in the HTML from the start
-// (screen readers and keyboards reach it through the button), and targets start
-// revealed before scripts run, under reduced motion, and once already found.
+// tapping it on a touch screen) fires an arrow into it and reveals the line.
+// Every line is in the HTML from the start (screen readers and keyboards reach
+// it through the button). Targets start revealed before scripts run and under
+// reduced motion; otherwise they start unrevealed on every visit (the state is
+// kept in memory only, never saved, and they are not part of the collection).
 
 defineProps<{
     groups: ToyTargetGroup[];
 }>();
-
-const { has, find } = useCollection();
 
 const interactive = ref(false);
 const revealed = ref<Record<string, boolean>>({});
@@ -28,20 +26,16 @@ onMounted(() => {
 });
 
 function isOpen(id: string): boolean {
-    return !interactive.value || revealed.value[id] === true || has(id);
+    return !interactive.value || revealed.value[id] === true;
 }
 
 function land(id: string): void {
     revealed.value = { ...revealed.value, [id]: true };
     justHit.value = { ...justHit.value, [id]: true };
-    find(id);
 }
 
 function shoot(id: string, event: MouseEvent): void {
     if (isOpen(id)) {
-        // Already showing (reduced motion or found before): still counts.
-        find(id);
-
         return;
     }
 

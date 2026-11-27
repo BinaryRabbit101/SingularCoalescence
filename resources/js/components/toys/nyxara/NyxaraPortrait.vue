@@ -1,29 +1,28 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { EyePoint, HoleDisc } from '@/types/toys';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import type { EyePoint, HoleDisc, HolePoint as Hole } from '@/types/toys';
 
 // Nyxara's portrait in the dark: only her eyes glow and the pupils follow the
 // pointer; moving over it works as a torch. `lit` shows the whole painting.
-// While a Hole Disc is out, one round hole follows the pointer like a
-// magnifying glass and shows the picture behind the painting, aligned to the
-// same frame. Putting the disc away closes the hole.
+// When a Hole Disc is on the painting (`hole`, placed and dragged by the page),
+// one round hole shows the picture behind the painting, aligned to the same
+// frame. The hole itself can be grabbed to drag the disc again (`grab`).
+// `target` marks the frame as the place to drop a disc that is being carried;
+// `holeAway` hides the hole while its disc is dragged off the painting.
 // Before the page is interactive (no scripts) the painting simply shows lit.
 
-const props = defineProps<{
+defineProps<{
     image: string;
     alt: string;
     eyes: EyePoint[];
     lit: boolean;
-    armed: boolean;
+    target: boolean;
+    hole: Hole | null;
+    holeAway: boolean;
     holeDisc: HoleDisc | null;
 }>();
 
-const emit = defineEmits<{ bored: [] }>();
-
-interface Hole {
-    x: number;
-    y: number;
-}
+const emit = defineEmits<{ grab: [event: PointerEvent] }>();
 
 // The hole is 30% of the frame's width across; the frame is 3:4.
 const HOLE_W = 30;
@@ -32,7 +31,6 @@ const HOLE_H = (HOLE_W * 3) / 4;
 const ready = ref(false);
 const frame = ref<HTMLElement | null>(null);
 const eyeEls = ref<HTMLElement[]>([]);
-const hole = ref<Hole | null>(null);
 let frameRequest = 0;
 let pointer: { x: number; y: number } | null = null;
 
@@ -62,7 +60,8 @@ function onWindowPointer(event: PointerEvent): void {
     }
 }
 
-function torchAt(event: PointerEvent): void {
+/** Move the torch light on the dark painting to a point on screen. */
+function pointAt(x: number, y: number): void {
     const el = frame.value;
 
     if (!el) {
@@ -70,46 +69,25 @@ function torchAt(event: PointerEvent): void {
     }
 
     const r = el.getBoundingClientRect();
-    el.style.setProperty('--mx', `${event.clientX - r.left}px`);
-    el.style.setProperty('--my', `${event.clientY - r.top}px`);
-}
-
-function moveHole(event: PointerEvent): void {
-    if (!props.armed || !props.holeDisc || !frame.value) {
-        return;
-    }
-
-    const r = frame.value.getBoundingClientRect();
-    const first = hole.value === null;
-    hole.value = {
-        x: ((event.clientX - r.left) / r.width) * 100,
-        y: ((event.clientY - r.top) / r.height) * 100,
-    };
-
-    if (first) {
-        emit('bored');
-    }
+    el.style.setProperty('--mx', `${x - r.left}px`);
+    el.style.setProperty('--my', `${y - r.top}px`);
 }
 
 function onMove(event: PointerEvent): void {
-    torchAt(event);
-    moveHole(event);
+    pointAt(event.clientX, event.clientY);
 }
 
 function onDown(event: PointerEvent): void {
-    torchAt(event);
+    pointAt(event.clientX, event.clientY);
     onWindowPointer(event);
-    moveHole(event);
 }
 
-watch(
-    () => props.armed,
-    (armed) => {
-        if (!armed) {
-            hole.value = null;
-        }
-    },
-);
+/** The frame's box on screen, for the page to tell when a disc is over it. */
+function rect(): DOMRect | null {
+    return frame.value?.getBoundingClientRect() ?? null;
+}
+
+defineExpose({ rect, pointAt });
 
 // Place the behind picture inside a hole so it lines up with the frame.
 function behindStyle(at: Hole): Record<string, string> {
@@ -139,7 +117,7 @@ onBeforeUnmount(() => {
     <div
         ref="frame"
         class="frame"
-        :class="{ day: lit || !ready, armed }"
+        :class="{ day: lit || !ready, target }"
         @pointermove="onMove"
         @pointerdown="onDown"
     >
@@ -147,17 +125,18 @@ onBeforeUnmount(() => {
         <img class="lit" :src="image" :alt="alt" draggable="false" />
 
         <div
-            v-if="hole"
+            v-if="hole && holeDisc"
             class="hole"
+            :class="{ away: holeAway }"
             :style="{
                 left: `${hole.x}%`,
                 top: `${hole.y}%`,
                 width: `${HOLE_W}%`,
                 height: `${HOLE_H}%`,
             }"
+            @pointerdown="emit('grab', $event)"
         >
             <img
-                v-if="holeDisc"
                 :src="`/storage/${holeDisc.image}`"
                 :alt="holeDisc.alt"
                 :style="behindStyle(hole)"
@@ -191,8 +170,7 @@ onBeforeUnmount(() => {
     -webkit-user-select: none;
 }
 
-.frame.armed {
-    cursor: cell;
+.frame.target {
     box-shadow: 0 0 0 2px #8b5cf6;
 }
 
@@ -263,8 +241,21 @@ onBeforeUnmount(() => {
     overflow: hidden;
     transform: translate(-50%, -50%);
     border-radius: 50%;
-    box-shadow: 0 0 0 2px #8b5cf6;
-    pointer-events: none;
+    box-shadow:
+        0 0 0 2px #8b5cf6,
+        0 0 14px 2px #8b5cf666;
+    /* The hole is the disc: grab it to drag again. Only here, so the rest of
+       the painting still lets the page scroll. */
+    touch-action: none;
+    cursor: grab;
+}
+
+.hole:active {
+    cursor: grabbing;
+}
+
+.hole.away {
+    opacity: 0;
 }
 
 .hole::after {
@@ -298,6 +289,7 @@ onBeforeUnmount(() => {
 
     .hole {
         animation: hole-bore 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+        transition: opacity 0.15s;
     }
 }
 

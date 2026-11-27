@@ -48,6 +48,12 @@ export interface HoleDisc {
     found: string;
 }
 
+/** Where a Hole Disc sits on a portrait: its centre, in percent of the frame. */
+export interface HolePoint {
+    x: number;
+    y: number;
+}
+
 export interface CharacterToys {
     page: string;
     eyes: EyePoint[];
