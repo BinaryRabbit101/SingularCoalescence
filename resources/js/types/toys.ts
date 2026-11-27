@@ -77,6 +77,8 @@ export interface CharacterToys {
     secret: ToySecret | null;
     /** Nyxara's painted tail strip (public-disk path), null when unpublished. */
     tail: string | null;
+    /** Charlotte's merged picture (public-disk path), null when unpublished. */
+    merged_image: string | null;
     fetch: FetchItem[];
 }
 

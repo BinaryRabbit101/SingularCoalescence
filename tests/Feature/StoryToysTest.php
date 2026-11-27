@@ -259,7 +259,7 @@ test('barnabas\'s scepter and stopped-time secret turn on with their art, and hi
         ->where('collection.cases.0.image', fn ($src) => str_starts_with($src, 'toys/clyde/schematic.webp?v=')));
 });
 
-test('with the switch on Charlotte gets her toy page with every line of her content and no merged form', function () {
+test('with the switch on Charlotte gets her toy page with every line of her content and her merged picture when it is published', function () {
     config(['story.toys' => true]);
     $charlotte = Character::where('slug', 'charlotte')->firstOrFail();
 
@@ -271,9 +271,17 @@ test('with the switch on Charlotte gets her toy page with every line of her cont
         ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $charlotte->cons)
         // No art published in this test: no secret to find.
         ->where('toys.secret', null)
-        ->where('toys', fn ($toys) => ! str_contains(json_encode($toys), 'porrima'))
+        // The merged picture is not published yet in this test.
+        ->where('toys.merged_image', null)
         ->where('character.description', $charlotte->description)
         ->where('character.tagline', $charlotte->tagline));
+
+    Storage::disk('public')->put('characters/porrima.webp', 'x');
+
+    $this->get('/characters/charlotte')->assertInertia(fn ($page) => $page
+        ->where('toys.merged_image', fn ($src) => str_starts_with($src, 'characters/porrima.webp?v=')));
+
+    expect(Character::where('slug', 'porrima')->exists())->toBeFalse();
 
     // Her home card keeps its merge effect.
     $this->get('/')->assertInertia(fn ($page) => $page

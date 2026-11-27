@@ -27,8 +27,12 @@ import type { CharacterToys } from '@/types/toys';
 // swirls into that disc and you come out of the other, which lands where the
 // first one was on screen. Press the twin to come back.
 //
+// The portrait: pointed at (focus from the keyboard, a tap on touch) the two
+// of her drift apart and blend into her merged form, the same effect as her
+// home card. Reduced motion: no effect, the portrait never changes.
+//
 // Hidden secret: one cube that is not on the shelves. It sits on the desk in
-// her portrait; opening it brings out a sketch of both of her.
+// her portrait, above the blend; opening it brings out a sketch of both of her.
 //
 // Keyboard and screen readers: each card is a button named by its fact; the
 // discs and the desk cube are buttons. Before scripts run and with reduced
@@ -85,6 +89,15 @@ const portrait = computed(() =>
         ? `/storage/${props.character.profile_image}`
         : null,
 );
+
+// Her merged picture, when it is published: the portrait blends into it while
+// pointed at. Without it the portrait just sits there.
+const mergedPortrait = computed(() =>
+    props.toys.merged_image ? `/storage/${props.toys.merged_image}` : null,
+);
+
+// A tap on touch toggles the blend (hover and focus do it elsewhere).
+const merging = ref(false);
 
 // Where the purple disc is stuck: by her diary, or at the foot of the page.
 const downCaption = computed(() =>
@@ -278,13 +291,50 @@ onMounted(() => {
                 :hint="interactive && total ? hint : undefined"
             >
                 <template v-if="portrait" #portrait>
-                    <div class="char-frame">
-                        <img
-                            class="char-portrait"
-                            :src="portrait"
-                            :alt="`${character.name}: Solaris with long orange hair and Eclipse with long purple hair, the same girl twice, in matching black dresses and camouflage boots, aboard her ship`"
-                            draggable="false"
-                        />
+                    <div class="char-frame" :class="{ 'is-playing': merging }">
+                        <!-- The picture itself. Pointed at (a tap on touch, focus
+                             from the keyboard) the two of her drift apart, then
+                             blend into one, exactly like her home card. The cube
+                             and the sketch below are siblings, so they stay on top
+                             and reachable. -->
+                        <div
+                            class="char-pic"
+                            tabindex="0"
+                            role="img"
+                            :aria-label="`${character.name}: Solaris with long orange hair and Eclipse with long purple hair, the same girl twice, in matching black dresses and camouflage boots, aboard her ship`"
+                            @click="merging = !merging"
+                        >
+                            <img
+                                class="char-portrait"
+                                :src="portrait"
+                                alt=""
+                                draggable="false"
+                            />
+                            <template v-if="mergedPortrait">
+                                <img
+                                    :src="portrait"
+                                    class="char-layer char-twin char-twin-a"
+                                    alt=""
+                                    draggable="false"
+                                />
+                                <img
+                                    :src="portrait"
+                                    class="char-layer char-twin char-twin-b"
+                                    alt=""
+                                    draggable="false"
+                                />
+                                <span
+                                    class="char-layer char-glow"
+                                    aria-hidden="true"
+                                ></span>
+                                <img
+                                    :src="mergedPortrait"
+                                    class="char-layer char-one"
+                                    alt=""
+                                    draggable="false"
+                                />
+                            </template>
+                        </div>
 
                         <!-- The one cube that is not on the shelves. -->
                         <button
@@ -473,6 +523,19 @@ onMounted(() => {
         0 18px 40px #000c;
 }
 
+.char-pic {
+    position: absolute;
+    inset: 0;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.char-pic:focus-visible {
+    outline: 2px solid #e8e8f0;
+    outline-offset: -4px;
+}
+
 .char-portrait {
     display: block;
     width: 100%;
@@ -482,12 +545,24 @@ onMounted(() => {
     object-position: top;
 }
 
+.char-layer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top;
+    pointer-events: none;
+    opacity: 0;
+}
+
 /* The stray cube, sitting on the console desk at the left of the painting
    (the foot of the cube on the desk top). A wide, invisible hit area. */
 .char-stray {
     position: absolute;
     left: 6.4%;
     top: 55.2%;
+    z-index: 4;
     display: grid;
     place-items: end center;
     width: 46px;
@@ -671,7 +746,79 @@ onMounted(() => {
     }
 }
 
+/* The blend (same distances and timings as the home card). Hover only where
+   there is a hover; a tap sets .is-playing. */
 @media (prefers-reduced-motion: no-preference) {
+    .char-portrait {
+        transition: filter 0.7s;
+    }
+    .char-twin {
+        mix-blend-mode: lighten;
+        transition:
+            transform 1.2s cubic-bezier(0.3, 0, 0.2, 1),
+            opacity 0.7s;
+    }
+    .char-glow {
+        background: radial-gradient(
+            ellipse 45% 60% at 52% 45%,
+            color-mix(in srgb, #8b5cf6 55%, #f97316),
+            transparent 75%
+        );
+        mix-blend-mode: soft-light;
+        transition: opacity 1.2s 0.3s;
+    }
+    .char-one {
+        z-index: 2;
+        transition: opacity 0.5s;
+    }
+    .char-frame.is-playing .char-portrait,
+    .char-frame:has(.char-pic:focus-visible) .char-portrait {
+        filter: brightness(0.12);
+    }
+    .char-frame.is-playing .char-twin,
+    .char-frame:has(.char-pic:focus-visible) .char-twin {
+        opacity: 0.92;
+    }
+    .char-frame.is-playing .char-twin-a,
+    .char-frame:has(.char-pic:focus-visible) .char-twin-a {
+        transform: translateX(-7.75%);
+    }
+    .char-frame.is-playing .char-twin-b,
+    .char-frame:has(.char-pic:focus-visible) .char-twin-b {
+        transform: translateX(7.75%);
+    }
+    .char-frame.is-playing .char-glow,
+    .char-frame:has(.char-pic:focus-visible) .char-glow {
+        opacity: 1;
+    }
+    .char-frame.is-playing .char-one,
+    .char-frame:has(.char-pic:focus-visible) .char-one {
+        opacity: 1;
+        transition: opacity 1s 0.7s;
+    }
+
+    @media (hover: hover) {
+        .char-frame:hover .char-portrait {
+            filter: brightness(0.12);
+        }
+        .char-frame:hover .char-twin {
+            opacity: 0.92;
+        }
+        .char-frame:hover .char-twin-a {
+            transform: translateX(-7.75%);
+        }
+        .char-frame:hover .char-twin-b {
+            transform: translateX(7.75%);
+        }
+        .char-frame:hover .char-glow {
+            opacity: 1;
+        }
+        .char-frame:hover .char-one {
+            opacity: 1;
+            transition: opacity 1s 0.7s;
+        }
+    }
+
     .char-card {
         transition:
             border-color 0.5s,

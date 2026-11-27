@@ -52,10 +52,10 @@ return [
     'character_toys' => [
         'charlotte' => [
             'card' => 'merge',
-            // The end state of her card: the merged form. Not a character row.
+            // The end state of her card and her page portrait: the merged form.
             'merged_image' => 'characters/porrima.webp',
-            // Her page: Storage Cubes and a pair of Teleportation Discs. The
-            // merged form above is for the home card only, never her page.
+            // Her page: Storage Cubes and a pair of Teleportation Discs; its
+            // portrait blends into the merged form above while pointed at.
             'page' => 'charlotte',
             // The one cube not on the shelves, on the desk in her portrait.
             'secret' => [
