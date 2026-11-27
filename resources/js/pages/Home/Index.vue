@@ -29,7 +29,7 @@ defineProps<{
     <Head title="Singular Coalescence" />
 
     <!-- Hero -->
-    <section class="relative overflow-hidden px-6 pt-24 pb-6 md:pt-40 md:pb-10">
+    <section class="relative overflow-hidden px-6 pt-20 pb-6 md:pt-24 md:pb-10">
         <!-- Background gradient -->
         <div
             class="absolute inset-0"
@@ -80,14 +80,14 @@ defineProps<{
         <!-- Content -->
         <div class="relative z-10 mx-auto max-w-4xl text-center">
             <p
-                class="mb-6 font-mono text-xs tracking-widest uppercase"
+                class="mb-3 font-mono text-xs tracking-widest uppercase"
                 style="color: #8b5cf6"
             >
                 A science-fantasy novel
             </p>
 
             <h1
-                class="mb-6 text-5xl font-bold tracking-tight sm:text-6xl md:text-8xl"
+                class="mb-3 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl"
                 style="line-height: 1.05"
             >
                 <span
@@ -98,7 +98,7 @@ defineProps<{
                         background-clip: text;
                     "
                     >Singular</span
-                ><br />
+                ><br class="sm:hidden" />
                 <span
                     style="
                         background: linear-gradient(90deg, #8b5cf6, #f97316);
@@ -110,7 +110,7 @@ defineProps<{
                 >
             </h1>
             <p
-                class="mx-auto mb-12 max-w-2xl text-lg md:text-xl"
+                class="mx-auto mb-6 max-w-3xl text-base md:text-lg"
                 style="color: #6b7280"
             >
                 One consciousness. An eternity of solved equations,
@@ -152,7 +152,7 @@ defineProps<{
         <!-- Story pictures (with drifting embers while the toys are on) -->
         <div
             v-if="banners.length && toys"
-            class="relative z-10 mx-auto mt-10 max-w-7xl md:mt-16"
+            class="relative z-10 mx-auto mt-8 max-w-7xl"
         >
             <BannerCarousel :banners="banners" />
             <BannerEmbers />
@@ -160,7 +160,7 @@ defineProps<{
         <BannerCarousel
             v-else-if="banners.length"
             :banners="banners"
-            class="relative z-10 mx-auto mt-10 max-w-7xl md:mt-16"
+            class="relative z-10 mx-auto mt-8 max-w-7xl"
         />
     </section>
 
