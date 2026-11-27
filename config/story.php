@@ -44,6 +44,8 @@ return [
     |          listed in resources/js/components/toys/pages.ts).
     | 'tool' : the object the page hands the visitor ({image, alt}).
     | 'tail' : Nyxara's painted tail strip for her fetched cards.
+    | 'figure' : the character cut out of their portrait, same size (Liam's
+    |          stars go behind it).
     | 'teleport' : Charlotte's teleport toy ({room, bodies: {solaris, eclipse,
     |          merged: {image, box, feet}}}).
     | 'secret' : the page's one hidden secret ({key, found, image?, alt?}),
@@ -101,6 +103,9 @@ return [
                 'image' => 'toys/liam/wrench.webp',
                 'alt' => "His father's wrench",
             ],
+            // Liam and his wrench cut out of his portrait (BiRefNet matte, same
+            // size): the stars swept into his dusk sky sit under it.
+            'figure' => 'toys/liam/figure.webp',
             'secret' => [
                 'key' => 'loose-panel',
                 'image' => 'toys/liam/sketch.webp',

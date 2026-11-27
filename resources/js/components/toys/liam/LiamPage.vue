@@ -6,6 +6,7 @@ import FactBoard from '@/components/toys/FactBoard.vue';
 import FactCard from '@/components/toys/FactCard.vue';
 import HeldTool from '@/components/toys/HeldTool.vue';
 import BulbString from '@/components/toys/liam/BulbString.vue';
+import LiamSky from '@/components/toys/liam/LiamSky.vue';
 import LooseBolt from '@/components/toys/liam/LooseBolt.vue';
 import LoosePanel from '@/components/toys/liam/LoosePanel.vue';
 import TeleportDisc from '@/components/toys/TeleportDisc.vue';
@@ -24,6 +25,8 @@ import type { CharacterToys } from '@/types/toys';
 // straight, warms up and shows its line, and one more bulb lights on the
 // string across the top. With every card fixed the page is bright and warm.
 // The hidden secret is a loose panel up in the corner that the wrench opens.
+// His portrait is at dusk: sweeping across the sky lights stars behind him
+// (LiamSky), and the fixes warm Liam himself while the sky stays night.
 //
 // Touch: drag the wrench off the rack and over the bolts (it goes back when
 // the finger lifts), or tap a card. Keyboard: every card is a button named by
@@ -60,6 +63,8 @@ const BACK_HINT = 'The wrench is back on the rack.';
 const LOOSE_HINT = 'That one is loose. His wrench would sort it.';
 const SECRET_HINT =
     'That panel was loose too. Someone tucked a sketch behind it.';
+const SKY_HINT =
+    'Every star is out. He is not one bit embarrassed by how happy that makes him.';
 
 // How close (px) the wrench's jaw has to pass to a bolt to turn it.
 const REACH = 30;
@@ -246,13 +251,12 @@ onMounted(() => {
                 </template>
 
                 <template v-if="portrait" #portrait>
-                    <div class="frame">
-                        <img
-                            :src="portrait"
-                            :alt="`${character.name}, a young man with a giant wrench on his shoulder, looking up at the stars over a snowy village`"
-                            draggable="false"
-                        />
-                    </div>
+                    <LiamSky
+                        :image="portrait"
+                        :figure="toys.figure ? `/storage/${toys.figure}` : null"
+                        :alt="`${character.name}, a young man with a giant wrench on his shoulder, looking up at the stars over a snowy village`"
+                        @full="say(SKY_HINT)"
+                    />
                 </template>
 
                 <template v-if="toys.tool" #tools>
@@ -427,27 +431,6 @@ onMounted(() => {
     font-weight: 400;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-}
-
-.frame {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 3 / 4;
-    width: 100%;
-    border: 1px solid
-        color-mix(in oklab, #2a2838, #6b4a1f calc(var(--fix) * 100%));
-    border-radius: 12px;
-    background: #000;
-}
-
-.frame img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-    filter: brightness(calc(0.62 + var(--fix) * 0.38))
-        saturate(calc(0.6 + var(--fix) * 0.4));
 }
 
 /* The rack: a scrap of pegboard with the wrench across two pegs and its

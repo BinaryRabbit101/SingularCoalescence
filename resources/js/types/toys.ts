@@ -94,6 +94,9 @@ export interface CharacterToys {
     secret: ToySecret | null;
     /** Nyxara's painted tail strip (public-disk path), null when unpublished. */
     tail: string | null;
+    /** The figure cut out of the portrait, same size (Liam's stars sit
+     *  behind it); null when unpublished. */
+    figure: string | null;
     /** Charlotte's teleport toy, null unless all its art is published. */
     teleport: TeleportArt | null;
     fetch: FetchItem[];

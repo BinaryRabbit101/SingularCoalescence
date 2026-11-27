@@ -156,8 +156,10 @@ test('with the switch on Liam gets his toy page with every line of his content',
         ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->traits)
         ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->abilities)
         ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $liam->cons)
-        // No art published in this test: no wrench and no secret to find.
+        // No art published in this test: no wrench, no secret to find and
+        // no cut-out (the plain portrait, no stars).
         ->where('toys.tool', null)
+        ->where('toys.figure', null)
         ->where('toys.secret', null)
         ->where('character.description', $liam->description)
         ->where('character.tagline', $liam->tagline));
@@ -185,6 +187,16 @@ test('liam\'s wrench and loose panel turn on with their art, and the panel is co
             'liam:secret:loose-panel',
             'nyxara:secret:hole-disc',
         ]));
+});
+
+test('liam\'s dusk sky turns on with the cut-out of his figure', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('toys/liam/figure.webp', 'x');
+
+    $this->get('/characters/liam')->assertInertia(fn ($page) => $page
+        ->where('toys.figure', fn ($src) => str_starts_with($src, 'toys/liam/figure.webp?v='))
+        // It is decoration, not a secret: nothing new to collect.
+        ->has('collection.cases', 0));
 });
 
 test('with the switch on Clyde gets his toy page with every line of his content', function () {
@@ -354,6 +366,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     mkdir("{$dir}/toys/liam", 0777, true);
     file_put_contents("{$dir}/toys/liam/wrench.webp", 'wrench-art');
     file_put_contents("{$dir}/toys/liam/sketch.webp", 'sketch-art');
+    file_put_contents("{$dir}/toys/liam/figure.webp", 'liam-figure-art');
     mkdir("{$dir}/toys/clyde", 0777, true);
     file_put_contents("{$dir}/toys/clyde/schematic.webp", 'schematic-art');
     mkdir("{$dir}/toys/barnabas", 0777, true);
@@ -376,6 +389,7 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/nyxara/tail.webp'))->toBe('tail-art')
         ->and($disk->get('toys/liam/wrench.webp'))->toBe('wrench-art')
         ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
+        ->and($disk->get('toys/liam/figure.webp'))->toBe('liam-figure-art')
         ->and($disk->get('toys/clyde/schematic.webp'))->toBe('schematic-art')
         ->and($disk->get('toys/barnabas/staff.webp'))->toBe('staff-art')
         ->and($disk->get('toys/barnabas/sketch.webp'))->toBe('barnabas-sketch-art')

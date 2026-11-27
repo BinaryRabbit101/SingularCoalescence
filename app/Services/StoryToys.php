@@ -85,6 +85,9 @@ class StoryToys
             'tool' => self::tool($toys['tool'] ?? null),
             // The painted tail that wraps a fetched card (Nyxara); null hides it.
             'tail' => self::url($toys['tail'] ?? null),
+            // The figure cut out of the portrait (Liam's stars sit behind it);
+            // null keeps the plain portrait.
+            'figure' => self::url($toys['figure'] ?? null),
             // Charlotte's teleport toy: the empty room and her three cut-outs.
             'teleport' => self::teleport($toys['teleport'] ?? null),
             'secret' => self::secret($character->slug, $toys['secret'] ?? null),
