@@ -85,8 +85,8 @@ class StoryToys
             'tool' => self::tool($toys['tool'] ?? null),
             // The painted tail that wraps a fetched card (Nyxara); null hides it.
             'tail' => self::url($toys['tail'] ?? null),
-            // Charlotte's portrait blends into this picture while pointed at.
-            'merged_image' => self::url($toys['merged_image'] ?? null),
+            // Charlotte's teleport toy: the empty room and her three cut-outs.
+            'teleport' => self::teleport($toys['teleport'] ?? null),
             'secret' => self::secret($character->slug, $toys['secret'] ?? null),
             'fetch' => collect($toys['fetch'] ?? [])->map(fn (array $item) => [
                 'id' => "{$character->slug}:item:{$item['id']}",
@@ -161,6 +161,45 @@ class StoryToys
         $image = self::url($tool['image'] ?? null);
 
         return $image ? ['image' => $image, 'alt' => (string) ($tool['alt'] ?? '')] : null;
+    }
+
+    /**
+     * Charlotte's teleport toy: the empty room and the cut-outs of Solaris,
+     * Eclipse and her merged body, each with where it sits in the frame. Null
+     * unless every picture is published (the page then shows the plain portrait).
+     *
+     * @param  array<string, mixed>|null  $teleport
+     * @return array<string, mixed>|null
+     */
+    private static function teleport(?array $teleport): ?array
+    {
+        $room = self::url($teleport['room'] ?? null);
+
+        if (! $room) {
+            return null;
+        }
+
+        $out = ['room' => $room];
+
+        foreach (['solaris', 'eclipse', 'merged'] as $key) {
+            $body = $teleport['bodies'][$key] ?? null;
+            $image = self::url($body['image'] ?? null);
+
+            if (! $image || count($body['box'] ?? []) !== 4 || count($body['feet'] ?? []) !== 2) {
+                return null;
+            }
+
+            [$left, $top, $width, $height] = array_map('floatval', $body['box']);
+            [$x, $y] = array_map('floatval', $body['feet']);
+
+            $out[$key] = [
+                'image' => $image,
+                'box' => ['left' => $left, 'top' => $top, 'width' => $width, 'height' => $height],
+                'feet' => ['x' => $x, 'y' => $y],
+            ];
+        }
+
+        return $out;
     }
 
     /**

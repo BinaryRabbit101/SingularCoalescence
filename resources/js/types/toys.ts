@@ -68,6 +68,23 @@ export interface ToySecret {
     alt: string;
 }
 
+/** One of Charlotte's cut-outs and where it was painted in the 3:4 frame
+ *  (percent of the frame's width and height). */
+export interface TeleportBody {
+    image: string;
+    box: { left: number; top: number; width: number; height: number };
+    /** The point it stands on (the middle of the boots' soles). */
+    feet: { x: number; y: number };
+}
+
+/** Charlotte's teleport toy: the empty room and her three bodies. */
+export interface TeleportArt {
+    room: string;
+    solaris: TeleportBody;
+    eclipse: TeleportBody;
+    merged: TeleportBody;
+}
+
 export interface CharacterToys {
     page: string;
     eyes: EyePoint[];
@@ -77,8 +94,8 @@ export interface CharacterToys {
     secret: ToySecret | null;
     /** Nyxara's painted tail strip (public-disk path), null when unpublished. */
     tail: string | null;
-    /** Charlotte's merged picture (public-disk path), null when unpublished. */
-    merged_image: string | null;
+    /** Charlotte's teleport toy, null unless all its art is published. */
+    teleport: TeleportArt | null;
     fetch: FetchItem[];
 }
 

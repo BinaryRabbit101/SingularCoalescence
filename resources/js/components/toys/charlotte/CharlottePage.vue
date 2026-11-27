@@ -3,7 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import DiaryPageFlip from '@/components/DiaryPageFlip.vue';
 import StorageCube from '@/components/toys/charlotte/StorageCube.vue';
+import TeleportPortrait from '@/components/toys/charlotte/TeleportPortrait.vue';
 import TwinDisc from '@/components/toys/charlotte/TwinDisc.vue';
+import { useTwinDiscs } from '@/components/toys/charlotte/useTwinDiscs';
+import type { Body } from '@/components/toys/charlotte/useTwinDiscs';
 import FactBoard from '@/components/toys/FactBoard.vue';
 import FactCard from '@/components/toys/FactCard.vue';
 import TeleportDisc from '@/components/toys/TeleportDisc.vue';
@@ -16,27 +19,29 @@ import type { CharacterToys } from '@/types/toys';
 // Charlotte's page: one mind in two bodies, Solaris (orange) and Eclipse
 // (purple), and the things she carries (toys switch on).
 //
+// Teleportation Discs: her two discs, one orange and one purple, rest in a
+// tray by her name. Drag one onto her portrait and drop it: that body blinks
+// out where she stands and arrives standing on the disc. Pick a disc up off
+// the picture to move it (she jumps again); drag it off the picture and it
+// goes back to its tray and she goes home. Both discs on the same spot and the
+// two of her arrive there as one; move one away and she splits again. Each
+// tray is also a button: a tap, Enter or Space puts its disc on the picture,
+// the arrow keys move it, the button or Escape puts it back (useTwinDiscs).
+//
 // Storage Cubes: every fact is packed in a small matte-black cube on a shelf.
 // Pointing at a cube (a tap on touch) unfolds it: the lid flips back, the
 // walls fall flat, folded-space light bursts out and the fact forms out of
 // that light above it. Cubes stay open for the visit; sweeping the pointer
 // along a row opens them one after another without stopping.
 //
-// Teleportation Discs: an orange disc stuck up by her name and its purple
-// twin stuck down by her diary. Press one and you go through it: the page
-// swirls into that disc and you come out of the other, which lands where the
-// first one was on screen. Press the twin to come back.
-//
-// The portrait: pointed at (focus from the keyboard, a tap on touch) the two
-// of her drift apart and blend into her merged form, the same effect as her
-// home card. Reduced motion: no effect, the portrait never changes.
-//
 // Hidden secret: one cube that is not on the shelves. It sits on the desk in
-// her portrait, above the blend; opening it brings out a sketch of both of her.
+// her portrait, above everything on it; opening it brings out a sketch of both
+// of her.
 //
 // Keyboard and screen readers: each card is a button named by its fact; the
-// discs and the desk cube are buttons. Before scripts run and with reduced
-// motion every cube is already open and nothing moves; the discs still jump.
+// two trays and the desk cube are buttons. Before scripts run and with reduced
+// motion every cube is already open and nothing moves; the discs still work,
+// the bodies just move without a flash.
 
 interface DiaryEntry {
     id: number;
@@ -63,22 +68,31 @@ const SOLARIS = '#f97316';
 const ECLIPSE = '#8b5cf6';
 
 const MOUSE_HINT =
-    'Everything she keeps is folded into Storage Cubes. Point at one.';
+    'Put a disc on her picture, or point at a Storage Cube to open it.';
 const TOUCH_HINT =
-    'Everything she keeps is folded into Storage Cubes. Touch one.';
+    'Put a disc on her picture, or touch a Storage Cube to open it.';
+const PLAIN_HINT = 'Everything she keeps is folded into Storage Cubes.';
 const SECRET_HINT =
     'A cube left on her desk. Inside, a sketch of both of her. Barnabas has it now.';
 
-const { find } = useCollection();
-const { interactive, isOpen, reveal, count } = useReveals();
+const TRAYS: { who: Body; color: string; twin: string; name: string }[] = [
+    { who: 'solaris', color: SOLARIS, twin: ECLIPSE, name: 'orange' },
+    { who: 'eclipse', color: ECLIPSE, twin: SOLARIS, name: 'purple' },
+];
 
+const { find } = useCollection();
+const { isOpen, reveal, count } = useReveals();
+
+const ready = ref(false);
 const hint = ref(MOUSE_HINT);
 const opening = ref<Record<string, boolean>>({});
 const secretOpen = ref(false);
-const crossing = ref(false);
 
-const upDisc = ref<InstanceType<typeof TwinDisc> | null>(null);
-const downDisc = ref<InstanceType<typeof TwinDisc> | null>(null);
+const frame = ref<InstanceType<typeof TeleportPortrait> | null>(null);
+const trays = {
+    solaris: ref<HTMLElement | null>(null),
+    eclipse: ref<HTMLElement | null>(null),
+};
 
 const total = computed(() =>
     props.toys.targets.reduce((n, group) => n + group.items.length, 0),
@@ -90,22 +104,33 @@ const portrait = computed(() =>
         : null,
 );
 
-// Her merged picture, when it is published: the portrait blends into it while
-// pointed at. Without it the portrait just sits there.
-const mergedPortrait = computed(() =>
-    props.toys.merged_image ? `/storage/${props.toys.merged_image}` : null,
-);
-
-// A tap on touch toggles the blend (hover and focus do it elsewhere).
-const merging = ref(false);
-
-// Where the purple disc is stuck: by her diary, or at the foot of the page.
-const downCaption = computed(() =>
-    props.character.diary_entries.length ? 'Her diary' : 'The bottom',
-);
+// The discs only come out when the teleport art is all published.
+const teleport = computed(() => (portrait.value ? props.toys.teleport : null));
 
 function say(text: string): void {
     hint.value = text;
+}
+
+const { discs, layout, carry, over, flyer, grab, onTrayClick, onTrayKey } =
+    useTwinDiscs({ rect: () => frame.value?.rect() ?? null, trays, say });
+
+const onPicture = computed(() => ({
+    solaris: discs.solaris.state === 'placed' ? discs.solaris.at : null,
+    eclipse: discs.eclipse.state === 'placed' ? discs.eclipse.at : null,
+}));
+
+const holding = computed(
+    () => discs.solaris.state === 'held' || discs.eclipse.state === 'held',
+);
+
+function setTray(who: Body, el: unknown): void {
+    trays[who].value = el instanceof HTMLElement ? el : null;
+}
+
+function trayLabel(who: Body, name: string): string {
+    return discs[who].state === 'tray'
+        ? `${name === 'orange' ? 'Orange' : 'Purple'} Teleportation Disc: put it on her picture`
+        : `Put the ${name} disc back in its tray`;
 }
 
 function openedLine(n: number): string {
@@ -159,121 +184,12 @@ function onSecretPoint(event: PointerEvent): void {
     }
 }
 
-function reduced(): boolean {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function discEl(
-    disc: InstanceType<typeof TwinDisc> | null,
-): HTMLElement | null {
-    const el = disc?.$el as HTMLElement | undefined;
-
-    return el?.querySelector<HTMLElement>('.char-td-disc') ?? null;
-}
-
-function centre(el: HTMLElement): { x: number; y: number } {
-    const r = el.getBoundingClientRect();
-
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-}
-
-/** A swirl of light centred on a point, covering the whole screen. */
-function vortex(x: number, y: number, color: string): HTMLElement {
-    const reach =
-        Math.hypot(
-            Math.max(x, window.innerWidth - x),
-            Math.max(y, window.innerHeight - y),
-        ) * 1.1;
-    const el = document.createElement('div');
-    el.setAttribute('aria-hidden', 'true');
-    Object.assign(el.style, {
-        position: 'fixed',
-        left: `${x - reach}px`,
-        top: `${y - reach}px`,
-        width: `${reach * 2}px`,
-        height: `${reach * 2}px`,
-        zIndex: '90',
-        borderRadius: '50%',
-        pointerEvents: 'none',
-        // A white-hot eye, three soft arms of her colour (the turning makes
-        // them swirl) fading into the dark of the crossing.
-        background: [
-            `radial-gradient(circle, #ffffff 0 1%, color-mix(in srgb, ${color} 80%, #fff) 2.5%, transparent 9%)`,
-            `radial-gradient(circle, transparent 0 14%, #07060cb0 42%, #07060c 72%)`,
-            `conic-gradient(from 0deg, ${color}, transparent 55deg 65deg, ${color} 120deg, transparent 175deg 185deg, ${color} 240deg, transparent 295deg 305deg, ${color} 360deg)`,
-            `color-mix(in srgb, ${color} 18%, #07060c)`,
-        ].join(', '),
-        filter: 'blur(10px)',
-        willChange: 'transform, opacity',
-    });
-    document.body.appendChild(el);
-
-    return el;
-}
-
-/** Go through one disc and come out of its twin. */
-async function cross(from: 'up' | 'down'): Promise<void> {
-    if (crossing.value) {
-        return;
-    }
-
-    const a = discEl(from === 'up' ? upDisc.value : downDisc.value);
-    const b = discEl(from === 'up' ? downDisc.value : upDisc.value);
-    const twinButton = (from === 'up' ? downDisc.value : upDisc.value)?.$el as
-        | HTMLElement
-        | undefined;
-
-    if (!a || !b) {
-        return;
-    }
-
-    const start = centre(a);
-    const jump = () => {
-        // The twin lands where this disc was on screen (as near as the page
-        // allows at its ends).
-        window.scrollBy({
-            top: centre(b).y - start.y,
-            behavior: 'instant' as ScrollBehavior,
-        });
-        twinButton?.focus({ preventScroll: true });
-    };
-
-    if (reduced() || typeof document.body.animate !== 'function') {
-        jump();
-
-        return;
-    }
-
-    crossing.value = true;
-    const inColor = from === 'up' ? SOLARIS : ECLIPSE;
-    const outColor = from === 'up' ? ECLIPSE : SOLARIS;
-
-    const pull = vortex(start.x, start.y, inColor);
-    await pull.animate(
-        [
-            { transform: 'scale(0.02) rotate(0deg)', opacity: 0.4 },
-            { transform: 'scale(1) rotate(-220deg)', opacity: 1 },
-        ],
-        { duration: 420, easing: 'cubic-bezier(0.5, 0, 0.75, 0.4)' },
-    ).finished;
-    jump();
-    pull.remove();
-
-    const end = centre(b);
-    const push = vortex(end.x, end.y, outColor);
-    await push.animate(
-        [
-            { transform: 'scale(1) rotate(0deg)', opacity: 1 },
-            { transform: 'scale(1.25) rotate(-160deg)', opacity: 0 },
-        ],
-        { duration: 520, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' },
-    ).finished;
-    push.remove();
-    crossing.value = false;
-}
-
 onMounted(() => {
-    if (window.matchMedia('(hover: none)').matches) {
+    ready.value = true;
+
+    if (!teleport.value) {
+        hint.value = PLAIN_HINT;
+    } else if (window.matchMedia('(hover: none)').matches) {
         hint.value = TOUCH_HINT;
     }
 });
@@ -288,55 +204,21 @@ onMounted(() => {
                 :name="character.name"
                 :tagline="character.tagline"
                 :description="character.description"
-                :hint="interactive && total ? hint : undefined"
+                :hint="ready && (total || teleport) ? hint : undefined"
             >
                 <template v-if="portrait" #portrait>
-                    <div class="char-frame" :class="{ 'is-playing': merging }">
-                        <!-- The picture itself. Pointed at (a tap on touch, focus
-                             from the keyboard) the two of her drift apart, then
-                             blend into one, exactly like her home card. The cube
-                             and the sketch below are siblings, so they stay on top
-                             and reachable. -->
-                        <div
-                            class="char-pic"
-                            tabindex="0"
-                            role="img"
-                            :aria-label="`${character.name}: Solaris with long orange hair and Eclipse with long purple hair, the same girl twice, in matching black dresses and camouflage boots, aboard her ship`"
-                            @click="merging = !merging"
-                        >
-                            <img
-                                class="char-portrait"
-                                :src="portrait"
-                                alt=""
-                                draggable="false"
-                            />
-                            <template v-if="mergedPortrait">
-                                <img
-                                    :src="portrait"
-                                    class="char-layer char-twin char-twin-a"
-                                    alt=""
-                                    draggable="false"
-                                />
-                                <img
-                                    :src="portrait"
-                                    class="char-layer char-twin char-twin-b"
-                                    alt=""
-                                    draggable="false"
-                                />
-                                <span
-                                    class="char-layer char-glow"
-                                    aria-hidden="true"
-                                ></span>
-                                <img
-                                    :src="mergedPortrait"
-                                    class="char-layer char-one"
-                                    alt=""
-                                    draggable="false"
-                                />
-                            </template>
-                        </div>
-
-                        <!-- The one cube that is not on the shelves. -->
+                    <TeleportPortrait
+                        ref="frame"
+                        :image="portrait"
+                        :alt="`${character.name}: Solaris with long orange hair and Eclipse with long purple hair, the same girl twice, in matching black dresses and camouflage boots, aboard her ship`"
+                        :art="teleport"
+                        :layout="layout"
+                        :discs="onPicture"
+                        :target="holding"
+                        @grab="(event, who) => grab(event, who, 'picture')"
+                    >
+                        <!-- The one cube that is not on the shelves, above the
+                             bodies so it can always be reached. -->
                         <button
                             v-if="toys.secret"
                             type="button"
@@ -365,19 +247,37 @@ onMounted(() => {
                             draggable="false"
                             tabindex="0"
                         />
-                    </div>
+                    </TeleportPortrait>
                 </template>
 
-                <template #tools>
+                <template v-if="teleport && ready" #tools>
                     <div class="char-tools">
-                        <TwinDisc
-                            ref="upDisc"
-                            :color="SOLARIS"
-                            :twin="ECLIPSE"
-                            :caption="downCaption"
-                            label="Orange Teleportation Disc: go through to its purple twin further down the page"
-                            @go="cross('up')"
-                        />
+                        <button
+                            v-for="tray in TRAYS"
+                            :key="tray.who"
+                            :ref="(el) => setTray(tray.who, el)"
+                            type="button"
+                            class="char-tray"
+                            :class="{
+                                empty:
+                                    discs[tray.who].state !== 'tray' ||
+                                    carry?.who === tray.who,
+                            }"
+                            :style="{ '--c': tray.color }"
+                            :aria-label="trayLabel(tray.who, tray.name)"
+                            @pointerdown="grab($event, tray.who, 'tray')"
+                            @click="onTrayClick(tray.who)"
+                            @keydown="onTrayKey(tray.who, $event)"
+                        >
+                            <span class="char-slot" aria-hidden="true">
+                                <span class="char-tray-disc">
+                                    <TwinDisc
+                                        :color="tray.color"
+                                        :twin="tray.twin"
+                                    />
+                                </span>
+                            </span>
+                        </button>
                     </div>
                 </template>
             </ToyHero>
@@ -415,17 +315,6 @@ onMounted(() => {
                 </FactBoard>
             </section>
 
-            <div class="char-dock">
-                <TwinDisc
-                    ref="downDisc"
-                    :color="ECLIPSE"
-                    :twin="SOLARIS"
-                    caption="Back up"
-                    label="Purple Teleportation Disc: go through to its orange twin at the top of the page"
-                    @go="cross('down')"
-                />
-            </div>
-
             <section
                 v-if="character.diary_entries.length"
                 aria-labelledby="char-diary"
@@ -444,6 +333,24 @@ onMounted(() => {
         </div>
 
         <TeleportDisc />
+
+        <Teleport to="body">
+            <div
+                v-if="carry"
+                ref="flyer"
+                class="char-carried"
+                :class="{ over }"
+                :style="{
+                    transform: `translate(${carry.x}px, ${carry.y}px) scale(1.1)`,
+                }"
+                aria-hidden="true"
+            >
+                <TwinDisc
+                    :color="carry.who === 'solaris' ? SOLARIS : ECLIPSE"
+                    :twin="carry.who === 'solaris' ? ECLIPSE : SOLARIS"
+                />
+            </div>
+        </Teleport>
     </div>
 </template>
 
@@ -504,56 +411,6 @@ onMounted(() => {
     font-weight: 400;
     letter-spacing: 0.18em;
     text-transform: uppercase;
-}
-
-/* The portrait, framed half in each of her colours. */
-.char-frame {
-    position: relative;
-    overflow: hidden;
-    aspect-ratio: 3 / 4;
-    width: 100%;
-    border: 2px solid transparent;
-    border-radius: 14px;
-    background:
-        linear-gradient(#000, #000) padding-box,
-        linear-gradient(90deg, #f97316, #8b5cf6) border-box;
-    box-shadow:
-        -8px 0 26px -10px #f9731666,
-        8px 0 26px -10px #8b5cf688,
-        0 18px 40px #000c;
-}
-
-.char-pic {
-    position: absolute;
-    inset: 0;
-    isolation: isolate;
-    overflow: hidden;
-    border-radius: 12px;
-}
-
-.char-pic:focus-visible {
-    outline: 2px solid #e8e8f0;
-    outline-offset: -4px;
-}
-
-.char-portrait {
-    display: block;
-    width: 100%;
-    height: 100%;
-    border-radius: 12px;
-    object-fit: cover;
-    object-position: top;
-}
-
-.char-layer {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: top;
-    pointer-events: none;
-    opacity: 0;
 }
 
 /* The stray cube, sitting on the console desk at the left of the painting
@@ -623,14 +480,96 @@ onMounted(() => {
 }
 
 .char-tools {
+    display: flex;
+    gap: 12px;
     margin-top: 4px;
 }
 
-/* The purple disc's spot, just above her diary. */
-.char-dock {
-    display: flex;
-    justify-content: flex-end;
-    margin: -10px 0 -18px;
+/* A disc's tray: a recessed slot it rests in, ringed faintly in its colour.
+   The discs are the only things on the page with touch-action none, so they
+   can be dragged without blocking the page's scroll anywhere else. */
+.char-tray {
+    display: grid;
+    place-items: center;
+    min-width: 70px;
+    min-height: 70px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.char-tray:focus-visible {
+    outline: 2px solid #e8e8f0;
+    outline-offset: 2px;
+}
+
+.char-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 66px;
+    height: 66px;
+    border: 1px solid color-mix(in srgb, var(--c) 30%, #2a2838);
+    border-radius: 50%;
+    background: radial-gradient(circle, #050409 55%, #15131f 100%);
+    box-shadow:
+        inset 0 3px 8px #000,
+        inset 0 -1px 0 #ffffff0d;
+}
+
+/* An empty tray still shows where its disc goes. */
+.char-slot::before {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px dashed color-mix(in srgb, var(--c) 55%, transparent);
+    border-radius: 50%;
+    opacity: 0;
+}
+
+.char-tray-disc {
+    display: block;
+    width: 52px;
+    height: 52px;
+    filter: drop-shadow(0 2px 3px #000);
+}
+
+.char-tray:hover .char-tray-disc {
+    filter: drop-shadow(0 0 7px var(--c));
+}
+
+.char-tray.empty {
+    cursor: pointer;
+}
+
+.char-tray.empty .char-tray-disc {
+    opacity: 0;
+}
+
+.char-tray.empty .char-slot::before {
+    opacity: 1;
+}
+
+/* The disc in hand, following the pointer. */
+.char-carried {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 80;
+    width: 52px;
+    height: 52px;
+    margin: -26px 0 0 -26px;
+    pointer-events: none;
+    filter: drop-shadow(0 8px 10px #000a);
+}
+
+.char-carried.over {
+    filter: drop-shadow(0 8px 10px #000a) drop-shadow(0 0 10px #fdba74);
 }
 
 /* Fact cards: shelf cells. A cube sits on the shelf at the foot of each;
@@ -746,77 +685,16 @@ onMounted(() => {
     }
 }
 
-/* The blend (same distances and timings as the home card). Hover only where
-   there is a hover; a tap sets .is-playing. */
 @media (prefers-reduced-motion: no-preference) {
-    .char-portrait {
-        transition: filter 0.7s;
-    }
-    .char-twin {
-        mix-blend-mode: lighten;
+    .char-tray-disc {
         transition:
-            transform 1.2s cubic-bezier(0.3, 0, 0.2, 1),
-            opacity 0.7s;
-    }
-    .char-glow {
-        background: radial-gradient(
-            ellipse 45% 60% at 52% 45%,
-            color-mix(in srgb, #8b5cf6 55%, #f97316),
-            transparent 75%
-        );
-        mix-blend-mode: soft-light;
-        transition: opacity 1.2s 0.3s;
-    }
-    .char-one {
-        z-index: 2;
-        transition: opacity 0.5s;
-    }
-    .char-frame.is-playing .char-portrait,
-    .char-frame:has(.char-pic:focus-visible) .char-portrait {
-        filter: brightness(0.12);
-    }
-    .char-frame.is-playing .char-twin,
-    .char-frame:has(.char-pic:focus-visible) .char-twin {
-        opacity: 0.92;
-    }
-    .char-frame.is-playing .char-twin-a,
-    .char-frame:has(.char-pic:focus-visible) .char-twin-a {
-        transform: translateX(-7.75%);
-    }
-    .char-frame.is-playing .char-twin-b,
-    .char-frame:has(.char-pic:focus-visible) .char-twin-b {
-        transform: translateX(7.75%);
-    }
-    .char-frame.is-playing .char-glow,
-    .char-frame:has(.char-pic:focus-visible) .char-glow {
-        opacity: 1;
-    }
-    .char-frame.is-playing .char-one,
-    .char-frame:has(.char-pic:focus-visible) .char-one {
-        opacity: 1;
-        transition: opacity 1s 0.7s;
+            opacity 0.2s,
+            filter 0.2s,
+            transform 0.2s;
     }
 
-    @media (hover: hover) {
-        .char-frame:hover .char-portrait {
-            filter: brightness(0.12);
-        }
-        .char-frame:hover .char-twin {
-            opacity: 0.92;
-        }
-        .char-frame:hover .char-twin-a {
-            transform: translateX(-7.75%);
-        }
-        .char-frame:hover .char-twin-b {
-            transform: translateX(7.75%);
-        }
-        .char-frame:hover .char-glow {
-            opacity: 1;
-        }
-        .char-frame:hover .char-one {
-            opacity: 1;
-            transition: opacity 1s 0.7s;
-        }
+    .char-tray:not(.empty):hover .char-tray-disc {
+        transform: translateY(-2px);
     }
 
     .char-card {

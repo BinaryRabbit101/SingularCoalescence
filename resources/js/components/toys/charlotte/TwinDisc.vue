@@ -1,64 +1,36 @@
 <script setup lang="ts">
 // One of Charlotte's Teleportation Discs: "small adhesive discs carried by
 // both bodies; when both are activated simultaneously they create an instant
-// bridge". A real button stuck flat on the page: a brushed steel rim, a lit
-// ring in its body's colour and a dished centre. Its twin is the other colour.
-// Pointing at it spins the ring up and shows the twin's colour deep in the
-// dish (the bridge waiting). The page does the crossing itself.
+// bridge". Only the picture of it: a brushed steel rim, a lit ring in its
+// body's colour and a dished centre with the twin's colour deep inside. It
+// fills whatever box it is put in (the tray, the carried disc, the disc lying
+// on her portrait's floor); the page makes the buttons and handles.
 
 defineProps<{
     color: string;
     twin: string;
-    label: string;
-    caption: string;
 }>();
-
-const emit = defineEmits<{ go: [event: MouseEvent] }>();
 </script>
 
 <template>
-    <button
-        type="button"
+    <span
         class="char-td"
         :style="{ '--c': color, '--t': twin }"
-        :aria-label="label"
-        @click="emit('go', $event)"
+        aria-hidden="true"
     >
-        <span class="char-td-disc" aria-hidden="true">
-            <i class="char-td-ring"></i>
-            <i class="char-td-dish"></i>
-            <i class="char-td-core"></i>
-            <i class="char-td-sheen"></i>
-        </span>
-        <span class="char-td-cap" aria-hidden="true">{{ caption }}</span>
-    </button>
+        <i class="char-td-ring"></i>
+        <i class="char-td-dish"></i>
+        <i class="char-td-core"></i>
+        <i class="char-td-sheen"></i>
+    </span>
 </template>
 
 <style scoped>
 .char-td {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    padding: 4px 6px 4px 4px;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: #b9b4c8;
-    font: inherit;
-    cursor: pointer;
-}
-
-.char-td:focus-visible {
-    outline: 2px solid #e8e8f0;
-    outline-offset: 3px;
-}
-
-.char-td-disc {
     position: relative;
     display: block;
-    flex-shrink: 0;
-    width: 54px;
-    height: 54px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
     /* Brushed steel rim, stuck down: a hard shadow right under it. */
     background:
@@ -74,14 +46,14 @@ const emit = defineEmits<{ go: [event: MouseEvent] }>();
         0 0 18px color-mix(in srgb, var(--c) 35%, transparent);
 }
 
-.char-td-disc i {
+.char-td i {
     position: absolute;
     border-radius: 50%;
 }
 
 /* The lit ring: a bright arc chasing round a dimmer track. */
 .char-td-ring {
-    inset: 5px;
+    inset: 9%;
     background: conic-gradient(
         from 0deg,
         var(--c),
@@ -107,7 +79,7 @@ const emit = defineEmits<{ go: [event: MouseEvent] }>();
 
 /* The dished centre, with fine grooves. */
 .char-td-dish {
-    inset: 12px;
+    inset: 22%;
     background:
         repeating-radial-gradient(circle, #ffffff0a 0 1px, transparent 1px 4px),
         radial-gradient(circle at 40% 35%, #2c2c34, #0b0b0e 70%);
@@ -116,32 +88,9 @@ const emit = defineEmits<{ go: [event: MouseEvent] }>();
         inset 0 -1px 0 #ffffff1c;
 }
 
-/* Deep in the dish: its own colour, and the twin's when it is ready. */
+/* Deep in the dish: its own colour with the twin's waiting in the middle. */
 .char-td-core {
-    inset: 21px;
-    background: radial-gradient(
-        circle,
-        #fff 0 12%,
-        var(--c) 30%,
-        transparent 72%
-    );
-    opacity: 0.85;
-}
-
-.char-td-sheen {
-    inset: 0;
-    background: linear-gradient(150deg, #ffffff40, transparent 35%);
-    pointer-events: none;
-}
-
-.char-td-cap {
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-}
-
-.char-td:hover .char-td-core,
-.char-td:focus-visible .char-td-core {
+    inset: 36%;
     background: radial-gradient(
         circle,
         #fff 0 10%,
@@ -149,34 +98,16 @@ const emit = defineEmits<{ go: [event: MouseEvent] }>();
         color-mix(in srgb, var(--c) 60%, transparent) 50%,
         transparent 74%
     );
-    opacity: 1;
 }
 
-.char-td:hover .char-td-cap,
-.char-td:focus-visible .char-td-cap {
-    color: color-mix(in srgb, var(--c) 70%, #fff);
+.char-td-sheen {
+    inset: 0;
+    background: linear-gradient(150deg, #ffffff40, transparent 35%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
     .char-td-ring {
         animation: char-td-spin 6s linear infinite;
-    }
-
-    .char-td:hover .char-td-ring,
-    .char-td:focus-visible .char-td-ring {
-        animation-duration: 0.7s;
-    }
-
-    .char-td-disc {
-        transition: transform 0.2s cubic-bezier(0.3, 1.6, 0.5, 1);
-    }
-
-    .char-td:hover .char-td-disc {
-        transform: scale(1.06);
-    }
-
-    .char-td:active .char-td-disc {
-        transform: scale(0.94);
     }
 }
 

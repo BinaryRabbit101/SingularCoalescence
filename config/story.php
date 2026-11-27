@@ -44,6 +44,8 @@ return [
     |          listed in resources/js/components/toys/pages.ts).
     | 'tool' : the object the page hands the visitor ({image, alt}).
     | 'tail' : Nyxara's painted tail strip for her fetched cards.
+    | 'teleport' : Charlotte's teleport toy ({room, bodies: {solaris, eclipse,
+    |          merged: {image, box, feet}}}).
     | 'secret' : the page's one hidden secret ({key, found, image?, alt?}),
     |          collected as "<slug>:secret:<key>".
     | Only the hidden secrets (Nyxara's hole_disc and each 'secret') feed
@@ -54,9 +56,35 @@ return [
             'card' => 'merge',
             // The end state of her card and her page portrait: the merged form.
             'merged_image' => 'characters/porrima.webp',
-            // Her page: Storage Cubes and a pair of Teleportation Discs; its
-            // portrait blends into the merged form above while pointed at.
+            // Her page: Storage Cubes, and her two Teleportation Discs to drop on
+            // her portrait (each body jumps to its disc; both discs together and
+            // she arrives as one).
             'page' => 'charlotte',
+            // The teleport toy's art, all cut from her two portraits (the room is
+            // the portrait with both of her painted out). Each body's `box` is
+            // where its trimmed cut-out sits in the 3:4 frame and `feet` the point
+            // it stands on, both in percent of the frame's width and height. If
+            // any file is missing the portrait is just the painting.
+            'teleport' => [
+                'room' => 'toys/charlotte/room.webp',
+                'bodies' => [
+                    'solaris' => [
+                        'image' => 'toys/charlotte/solaris.webp',
+                        'box' => [8.68, 8.16, 50.23, 91.84],
+                        'feet' => [44.1, 99.6],
+                    ],
+                    'eclipse' => [
+                        'image' => 'toys/charlotte/eclipse.webp',
+                        'box' => [45.72, 5.9, 45.6, 93.4],
+                        'feet' => [67.01, 99.13],
+                    ],
+                    'merged' => [
+                        'image' => 'toys/charlotte/merged.webp',
+                        'box' => [22.11, 6.42, 59.03, 93.58],
+                        'feet' => [51.85, 99.6],
+                    ],
+                ],
+            ],
             // The one cube not on the shelves, on the desk in her portrait.
             'secret' => [
                 'key' => 'stray-cube',
