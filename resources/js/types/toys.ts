@@ -139,3 +139,38 @@ export interface Findable {
     image?: string | null;
     alt?: string;
 }
+
+/** The /universe pages. */
+export type UniverseCategory = 'faction' | 'location' | 'tech';
+
+/** The effect a universe picture plays when pointed at
+ *  (config/story.php universe_effects). */
+export type UniverseEffect = 'swirl' | 'core' | 'stasis' | 'glare' | 'snow';
+
+export interface UniverseEntry {
+    id: number;
+    slug: string;
+    name: string;
+    category: UniverseCategory;
+    description?: string | null;
+    /** Public-disk path, cache-busted; null when there is no painting. */
+    image?: string | null;
+}
+
+export interface UniverseToys {
+    effects: Record<string, UniverseEffect>;
+}
+
+/** A neighbouring entry, shown as a small picture tile on an entry page. */
+export interface UniverseTile {
+    slug: string;
+    name: string;
+    category: UniverseCategory;
+    image: string | null;
+}
+
+export interface UniverseEntryToys {
+    effect: UniverseEffect | null;
+    prev: UniverseTile | null;
+    next: UniverseTile | null;
+}

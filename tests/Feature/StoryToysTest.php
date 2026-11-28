@@ -2,6 +2,7 @@
 
 use App\Models\Character;
 use App\Models\MusicTrack;
+use App\Models\UniverseEntry;
 use Database\Seeders\StorySeeder;
 use Illuminate\Support\Facades\Storage;
 
@@ -491,4 +492,88 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/charlotte/merged.webp'))->toBe('charlotte-merged-art')
         ->and(Character::where('slug', 'porrima')->exists())->toBeFalse();
     $disk->assertMissing('toys/nyxara/.gitkeep');
+});
+
+test('the universe pages are the plain pages with the switch off', function () {
+    config(['story.toys' => false]);
+
+    $this->get('/universe')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Universe/Index')
+        ->has('entries', 9)
+        ->missing('toys'));
+
+    $this->get('/universe/stasis')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Universe/Show')
+        ->where('entry.slug', 'stasis')
+        ->missing('toys'));
+});
+
+test('with the switch on the universe gallery gets each entry\'s effect from config', function () {
+    config(['story.toys' => true]);
+
+    $this->get('/universe')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Universe/Index')
+        ->has('entries', 9)
+        // No painting yet: every entry keeps a null picture (the empty frame).
+        ->where('entries', fn ($entries) => collect($entries)->every(fn ($e) => $e['image'] === null))
+        ->where('toys.effects', config('story.universe_effects'))
+        ->where('toys.effects.portal-discs', 'swirl')
+        ->where('toys.effects.hyperdrive-core', 'core')
+        ->where('toys.effects.stasis', 'stasis'));
+
+    // A changed config reaches the page; an unknown effect is dropped.
+    config(['story.universe_effects' => ['the-snare' => 'glare', 'stasis' => 'fireworks']]);
+
+    $this->get('/universe')->assertInertia(fn ($page) => $page
+        ->where('toys.effects', ['the-snare' => 'glare']));
+});
+
+test('with the switch on a universe entry gets its effect and its neighbours as picture tiles', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('universe/the-snare.webp', 'x');
+    UniverseEntry::where('slug', 'the-snare')->update(['image' => 'universe/the-snare.webp']);
+
+    // Gallery order: factions, then locations, then technology; it wraps round.
+    $this->get('/universe/stasis')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Universe/Show')
+        ->where('entry.slug', 'stasis')
+        ->where('toys.effect', 'stasis')
+        ->where('toys.prev.slug', 'hyperdrive-core')
+        ->where('toys.prev.image', null)
+        ->where('toys.next.slug', 'the-snare')
+        ->where('toys.next.name', 'The Snare')
+        ->where('toys.next.category', 'faction')
+        ->where('toys.next.image', fn ($src) => str_starts_with($src, 'universe/the-snare.webp?v=')));
+
+    $this->get('/universe/the-snare')->assertInertia(fn ($page) => $page
+        ->where('entry.image', fn ($src) => str_starts_with($src, 'universe/the-snare.webp?v='))
+        ->where('toys.effect', null)
+        ->where('toys.prev.slug', 'stasis')
+        ->where('toys.next.slug', 'the-sol-vari'));
+});
+
+test('the seeder attaches a universe painting only when its file exists', function () {
+    $dir = sys_get_temp_dir().'/sc-art-'.uniqid();
+    mkdir("{$dir}/universe", 0777, true);
+    file_put_contents("{$dir}/universe/portal-discs.webp", 'discs-art');
+    config(['story.art_path' => $dir]);
+
+    $this->seed(StorySeeder::class);
+
+    $disk = Storage::disk('public');
+    expect($disk->get('universe/portal-discs.webp'))->toBe('discs-art')
+        ->and(UniverseEntry::where('slug', 'portal-discs')->value('image'))->toBe('universe/portal-discs.webp')
+        ->and(UniverseEntry::where('slug', '!=', 'portal-discs')->whereNotNull('image')->count())->toBe(0);
+    $disk->assertMissing('universe/stasis.webp');
+
+    // A re-seed with an unchanged painting leaves the file alone.
+    $before = $disk->lastModified('universe/portal-discs.webp');
+    $this->seed(StorySeeder::class);
+    expect($disk->lastModified('universe/portal-discs.webp'))->toBe($before);
+
+    $this->get('/universe')->assertInertia(fn ($page) => $page
+        ->where('entries', fn ($entries) => str_starts_with(
+            collect($entries)->firstWhere('slug', 'portal-discs')['image'],
+            'universe/portal-discs.webp?v='
+        )));
 });

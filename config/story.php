@@ -34,6 +34,29 @@ return [
     'toys' => (bool) env('STORY_TOYS', false),
 
     /*
+    | The /universe pages, used only when 'toys' is on. Every picture lights up
+    | and drifts with the pointer; the entries listed here also play an effect
+    | of their own over the painting, on the gallery card and on the entry
+    | page's hero (the effects are drawn in UniverseEffect.vue):
+    |
+    | 'swirl'  : light and dark blue stirred like food dye in a mixing bowl.
+    | 'core'   : a white-gold glow that swells, a sun crammed into a can.
+    | 'stasis' : a lime-green glow closes in from the edges and holds the
+    |            picture perfectly still (no drift while it is held).
+    | 'glare'  : one streak of glass glare, like light on a display case.
+    | 'snow'   : a few specks of snow drifting down that never reach the ground.
+    |
+    | Entries left out play no effect of their own.
+    */
+    'universe_effects' => [
+        'portal-discs' => 'swirl',
+        'hyperdrive-core' => 'core',
+        'stasis' => 'stasis',
+        'the-menagerie' => 'glare',
+        'the-forbidden-plains' => 'snow',
+    ],
+
+    /*
     | Per-character toy settings, used only when 'toys' is on. Every file path is
     | relative to the public disk; StorySeeder publishes characters/porrima.webp
     | and everything under art_path/toys/ there. A missing file just turns its

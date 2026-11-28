@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { ref, computed } from 'vue';
+import UniverseGallery from '@/components/toys/universe/UniverseGallery.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { UniverseToys } from '@/types/toys';
 
 defineOptions({ layout: PublicLayout });
 
@@ -16,6 +18,8 @@ interface UniverseEntry {
 
 const props = defineProps<{
     entries: UniverseEntry[];
+    // Only sent while the toys switch (config('story.toys')) is on.
+    toys?: UniverseToys;
 }>();
 
 const activeCategory = ref<'all' | 'faction' | 'location' | 'tech'>('all');
@@ -54,7 +58,10 @@ const categoryStyle = (cat: string) => {
 <template>
     <Head title="Universe" />
 
-    <div class="mx-auto max-w-7xl px-6 py-20">
+    <!-- Toys on: big picture cards -->
+    <UniverseGallery v-if="toys" :entries="entries" :toys="toys" />
+
+    <div v-else class="mx-auto max-w-7xl px-6 py-20">
         <!-- Header -->
         <div class="mb-12">
             <p

@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Character;
 use App\Models\Novel;
+use App\Models\UniverseEntry;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 
@@ -68,12 +69,41 @@ class StorySeeder extends Seeder
         }
 
         $this->publishToyArt($root);
+        $this->publishUniverseArt($root);
 
         $cover = "{$root}/novel/cover.webp";
 
         if (is_file($cover)) {
             $disk->put('novel/cover.webp', file_get_contents($cover));
             Novel::getSingleton()->update(['cover_image' => 'novel/cover.webp']);
+        }
+    }
+
+    /**
+     * The universe entries' paintings: art_path/universe/<slug>.webp is
+     * published as universe/<slug>.webp and set as that entry's picture. An
+     * entry with no painting keeps its picture as it is (null on a fresh seed).
+     * An unchanged file is left alone so its ?v= cache-bust survives a deploy.
+     */
+    private function publishUniverseArt(string $root): void
+    {
+        $disk = Storage::disk('public');
+
+        foreach (UniverseEntry::pluck('slug') as $slug) {
+            $source = "{$root}/universe/{$slug}.webp";
+
+            if (! is_file($source)) {
+                continue;
+            }
+
+            $path = "universe/{$slug}.webp";
+            $contents = file_get_contents($source);
+
+            if (! $disk->exists($path) || md5($disk->get($path)) !== md5($contents)) {
+                $disk->put($path, $contents);
+            }
+
+            UniverseEntry::where('slug', $slug)->update(['image' => $path]);
         }
     }
 

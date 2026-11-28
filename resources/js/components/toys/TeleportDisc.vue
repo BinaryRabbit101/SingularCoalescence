@@ -5,7 +5,10 @@ import { useAudioPlayer } from '@/composables/useAudioPlayer';
 // The Teleportation Disc: a fixed button, bottom left, that returns to the home
 // page with a short violet flash (no flash under reduced motion).
 
-const props = withDefaults(defineProps<{ href?: string }>(), { href: '/' });
+const props = withDefaults(defineProps<{ href?: string; label?: string }>(), {
+    href: '/',
+    label: 'Back to everyone',
+});
 const audio = useAudioPlayer();
 
 function flash(): void {
@@ -52,7 +55,7 @@ function go(): void {
         @click="go"
     >
         <i aria-hidden="true"></i>
-        <span class="label">Back to everyone</span>
+        <span class="label">{{ label }}</span>
     </button>
 </template>
 

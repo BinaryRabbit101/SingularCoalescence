@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Character;
+use App\Models\UniverseEntry;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -97,6 +98,71 @@ class StoryToys
         })->values()->all();
 
         return ['bookmarks' => $bookmarks];
+    }
+
+    /** The effects a universe picture can play when pointed at. */
+    private const UNIVERSE_EFFECTS = ['swirl', 'core', 'stasis', 'glare', 'snow'];
+
+    /**
+     * The /universe gallery: which entries play an effect of their own when
+     * pointed at (config/story.php universe_effects). Entries not listed play
+     * none, only the shared light-up.
+     *
+     * @return array{effects: array<string, string>}
+     */
+    public static function universe(): array
+    {
+        return ['effects' => self::universeEffects()];
+    }
+
+    /**
+     * One /universe/{slug} entry page: its effect (or null) and the entries
+     * either side of it in gallery order, wrapping round, as small picture
+     * tiles (cache-busted picture, or null).
+     *
+     * @return array{effect: string|null, prev: array<string, mixed>|null, next: array<string, mixed>|null}
+     */
+    public static function universeEntry(UniverseEntry $entry): array
+    {
+        $all = UniverseEntry::inGalleryOrder()
+            ->get(['id', 'slug', 'name', 'category', 'image'])
+            ->values();
+
+        $at = $all->search(fn (UniverseEntry $other) => $other->id === $entry->id);
+        $count = $all->count();
+
+        $tile = function (int $offset) use ($all, $at, $count): ?array {
+            if ($at === false || $count < 2) {
+                return null;
+            }
+
+            $other = $all[($at + $offset + $count) % $count]->withImageVersion();
+
+            return [
+                'slug' => $other->slug,
+                'name' => $other->name,
+                'category' => $other->category,
+                'image' => $other->image,
+            ];
+        };
+
+        return [
+            'effect' => self::universeEffects()[$entry->slug] ?? null,
+            'prev' => $tile(-1),
+            // With only two entries the one before is also the one after.
+            'next' => $count > 2 ? $tile(1) : null,
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function universeEffects(): array
+    {
+        return collect(config('story.universe_effects', []))
+            ->map(fn ($effect) => (string) $effect)
+            ->filter(fn (string $effect) => in_array($effect, self::UNIVERSE_EFFECTS, true))
+            ->all();
     }
 
     /**
