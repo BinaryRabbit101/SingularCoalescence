@@ -2,6 +2,7 @@
 
 use App\Models\Character;
 use App\Models\MusicTrack;
+use App\Models\Product;
 use App\Models\UniverseEntry;
 use Database\Seeders\StorySeeder;
 use Illuminate\Support\Facades\Storage;
@@ -576,4 +577,39 @@ test('the seeder attaches a universe painting only when its file exists', functi
             collect($entries)->firstWhere('slug', 'portal-discs')['image'],
             'universe/portal-discs.webp?v='
         )));
+});
+
+test('the products page is the plain page with the switch off, published products and all', function () {
+    config(['story.toys' => false]);
+    Product::create(['name' => 'Star Map', 'tagline' => 'Every route', 'type' => 'app', 'images' => ['products/map.webp'], 'url' => 'https://example.test', 'sort_order' => 1, 'published' => true]);
+    Product::create(['name' => 'Not yet', 'type' => 'product', 'sort_order' => 2, 'published' => false]);
+
+    $this->get('/products')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Products/Index')
+        ->has('products', 1)
+        ->where('products.0.name', 'Star Map')
+        ->missing('toys'));
+});
+
+test('with the switch on the products page gets its market stall hints and backdrop from config', function () {
+    config(['story.toys' => true]);
+    Product::create(['name' => 'Star Map', 'tagline' => 'Every route', 'description' => 'A map.', 'type' => 'app', 'images' => ['products/map.webp'], 'url' => 'https://example.test', 'sort_order' => 1, 'published' => true]);
+
+    // The Scrap Yard painting is not published yet: the plain wash.
+    $this->get('/products')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Products/Index')
+        ->has('products', 1)
+        ->where('products.0.name', 'Star Map')
+        ->where('products.0.images', ['products/map.webp'])
+        ->where('toys.backdrop', null)
+        ->where('toys.hints', ['Something to play', 'Something to listen to', 'Something for your shelf'])
+        ->where('toys.hints', config('story.products_stall.hints')));
+
+    Storage::disk('public')->put('universe/the-scrap-yard.webp', 'x');
+    config(['story.products_stall.hints' => ['Something new', '  ', 'Another thing']]);
+
+    $this->get('/products')->assertInertia(fn ($page) => $page
+        ->where('toys.backdrop', fn ($src) => str_starts_with($src, 'universe/the-scrap-yard.webp?v='))
+        // Blank hints are dropped.
+        ->where('toys.hints', ['Something new', 'Another thing']));
 });

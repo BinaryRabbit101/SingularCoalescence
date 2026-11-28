@@ -140,6 +140,27 @@ export interface Findable {
     alt?: string;
 }
 
+/** The /products market stall in the Scrap Yard. */
+export interface ProductsToys {
+    /** The Scrap Yard painting behind the stall (public-disk path,
+     *  cache-busted); null for the plain rust and teal wash. */
+    backdrop: string | null;
+    /** The hint on each sealed cube's tag, one cube per hint. */
+    hints: string[];
+}
+
+/** A published product, as the /products page receives it. */
+export interface StallProduct {
+    id: number;
+    name: string;
+    tagline?: string | null;
+    description?: string | null;
+    type: 'product' | 'app';
+    images?: string[] | null;
+    url?: string | null;
+    sort_order: number;
+}
+
 /** The /universe pages. */
 export type UniverseCategory = 'faction' | 'location' | 'tech';
 

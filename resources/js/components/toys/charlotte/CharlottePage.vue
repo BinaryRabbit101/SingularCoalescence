@@ -2,13 +2,13 @@
 import { computed, onMounted, ref } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import DiaryPageFlip from '@/components/DiaryPageFlip.vue';
-import StorageCube from '@/components/toys/charlotte/StorageCube.vue';
 import TeleportPortrait from '@/components/toys/charlotte/TeleportPortrait.vue';
 import TwinDisc from '@/components/toys/charlotte/TwinDisc.vue';
 import { useTwinDiscs } from '@/components/toys/charlotte/useTwinDiscs';
 import type { Body } from '@/components/toys/charlotte/useTwinDiscs';
 import FactBoard from '@/components/toys/FactBoard.vue';
 import FactCard from '@/components/toys/FactCard.vue';
+import StorageCube from '@/components/toys/StorageCube.vue';
 import TeleportDisc from '@/components/toys/TeleportDisc.vue';
 import ToyHero from '@/components/toys/ToyHero.vue';
 import { useReveals } from '@/components/toys/useReveals';

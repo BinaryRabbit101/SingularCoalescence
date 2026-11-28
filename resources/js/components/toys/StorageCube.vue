@@ -14,18 +14,46 @@ import { onBeforeUnmount, ref, watch } from 'vue';
 // floor and motes of light fly up to where the page forms the fact. A cube
 // that starts open (before scripts run, reduced motion) is simply drawn flat.
 // `seam` is the faint light leaking from its seams (orange or purple).
+//
+// Shared by Charlotte's page and the /products market stall. A `sealed` cube
+// (the stall's things that are not ready yet) never opens: each time `stir`
+// goes up it rattles once in place while a thin line of light leaks along the
+// seam under its lid, then it settles.
 
 const props = withDefaults(
     defineProps<{
         open: boolean;
         seam?: string;
         size?: number;
+        sealed?: boolean;
+        stir?: number;
     }>(),
-    { seam: '#8b5cf6', size: 40 },
+    { seam: '#8b5cf6', size: 40, sealed: false, stir: 0 },
 );
 
 const bursting = ref(false);
+const rattling = ref(false);
 let timer = 0;
+let rattleTimer = 0;
+
+watch(
+    () => props.stir,
+    (stir, was) => {
+        if (!props.sealed || stir <= was) {
+            return;
+        }
+
+        // Restart the rattle from its first frame even mid-way through.
+        rattling.value = false;
+        window.clearTimeout(rattleTimer);
+        requestAnimationFrame(() => {
+            rattling.value = true;
+            rattleTimer = window.setTimeout(() => {
+                rattling.value = false;
+            }, 1100);
+        });
+    },
+);
 
 watch(
     () => props.open,
@@ -42,13 +70,16 @@ watch(
     },
 );
 
-onBeforeUnmount(() => window.clearTimeout(timer));
+onBeforeUnmount(() => {
+    window.clearTimeout(timer);
+    window.clearTimeout(rattleTimer);
+});
 </script>
 
 <template>
     <span
         class="char-sc"
-        :class="{ open, bursting }"
+        :class="{ open: open && !sealed, bursting, rattling }"
         :style="{ '--seam': seam, '--s': `var(--cube-s, ${size}px)` }"
         aria-hidden="true"
     >
@@ -59,7 +90,9 @@ onBeforeUnmount(() => window.clearTimeout(timer));
                 <span class="char-sc-floor">
                     <i class="char-sc-ripple"></i>
                     <i class="char-sc-ripple char-sc-ripple-b"></i>
-                    <span class="char-sc-face char-sc-front"></span>
+                    <span class="char-sc-face char-sc-front"
+                        ><i v-if="sealed" class="char-sc-leak"></i
+                    ></span>
                     <span class="char-sc-face char-sc-right"></span>
                     <span class="char-sc-face char-sc-left"></span>
                     <span class="char-sc-face char-sc-back">
@@ -222,6 +255,31 @@ onBeforeUnmount(() => window.clearTimeout(timer));
     opacity: 1;
 }
 
+/* A sealed cube's leak: a hairline of light along the top edge of its front
+   wall, the seam under the lid. Dark until the cube is stirred. */
+.char-sc-leak {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: -1px;
+    height: 2px;
+    /* A hair outside the wall's face, so it never fights the paint. */
+    translate: 0 0 -1px;
+    border-radius: 2px;
+    background: linear-gradient(
+        90deg,
+        transparent,
+        color-mix(in srgb, var(--seam) 60%, #fff) 30%,
+        #fff 50%,
+        color-mix(in srgb, var(--seam) 60%, #fff) 70%,
+        transparent
+    );
+    box-shadow:
+        0 0 4px 1px var(--seam),
+        0 0 12px 2px color-mix(in srgb, var(--seam) 60%, transparent);
+    opacity: 0;
+}
+
 /* Contact shadow on whatever it sits on. */
 .char-sc-shadow {
     position: absolute;
@@ -343,6 +401,71 @@ onBeforeUnmount(() => window.clearTimeout(timer));
 
     .bursting .char-sc-motes i {
         animation: char-sc-mote 0.95s cubic-bezier(0.15, 0.6, 0.35, 1) both;
+    }
+
+    .rattling .char-sc-lift {
+        animation: char-sc-rattle 0.62s linear both;
+    }
+
+    .rattling .char-sc-leak {
+        animation: char-sc-leak 1.05s ease-out both;
+    }
+}
+
+/* Without motion a stirred sealed cube just shows its seam light briefly. */
+@media (prefers-reduced-motion: reduce) {
+    .rattling .char-sc-leak {
+        opacity: 0.8;
+    }
+}
+
+@keyframes char-sc-rattle {
+    0% {
+        transform: rotateX(-26deg) rotateY(38deg);
+    }
+    10% {
+        transform: translate(calc(var(--s) * -0.05), calc(var(--s) * -0.06))
+            rotateX(-26deg) rotateY(38deg) rotateZ(-4deg);
+    }
+    22% {
+        transform: translate(calc(var(--s) * 0.05), calc(var(--s) * -0.02))
+            rotateX(-26deg) rotateY(38deg) rotateZ(3.5deg);
+    }
+    34% {
+        transform: translate(calc(var(--s) * -0.04), calc(var(--s) * -0.04))
+            rotateX(-26deg) rotateY(38deg) rotateZ(-2.5deg);
+    }
+    48% {
+        transform: translate(calc(var(--s) * 0.03), 0) rotateX(-26deg)
+            rotateY(38deg) rotateZ(1.6deg);
+    }
+    62% {
+        transform: translate(calc(var(--s) * -0.015), calc(var(--s) * -0.015))
+            rotateX(-26deg) rotateY(38deg) rotateZ(-0.8deg);
+    }
+    78% {
+        transform: rotateX(-26deg) rotateY(38deg) rotateZ(0.3deg);
+    }
+    100% {
+        transform: rotateX(-26deg) rotateY(38deg);
+    }
+}
+
+@keyframes char-sc-leak {
+    0% {
+        opacity: 0;
+        transform: scaleX(0.2);
+    }
+    18% {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+    55% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 0;
+        transform: scaleX(1);
     }
 }
 

@@ -100,6 +100,27 @@ class StoryToys
         return ['bookmarks' => $bookmarks];
     }
 
+    /**
+     * The /products market stall: the Scrap Yard painting behind it
+     * (cache-busted, or null for the plain wash) and the hint on each sealed
+     * cube's tag (config/story.php products_stall).
+     *
+     * @return array{backdrop: string|null, hints: list<string>}
+     */
+    public static function products(): array
+    {
+        $stall = config('story.products_stall', []);
+
+        return [
+            'backdrop' => self::url($stall['backdrop'] ?? null),
+            'hints' => collect($stall['hints'] ?? [])
+                ->map(fn ($hint) => trim((string) $hint))
+                ->filter()
+                ->values()
+                ->all(),
+        ];
+    }
+
     /** The effects a universe picture can play when pointed at. */
     private const UNIVERSE_EFFECTS = ['swirl', 'core', 'stasis', 'glare', 'snow'];
 

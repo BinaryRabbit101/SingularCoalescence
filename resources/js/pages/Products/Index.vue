@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import MarketStall from '@/components/toys/products/MarketStall.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { ProductsToys } from '@/types/toys';
 
 defineOptions({ layout: PublicLayout });
 
@@ -18,6 +20,8 @@ interface Product {
 
 defineProps<{
     products: Product[];
+    // Only sent while the toys switch (config('story.toys')) is on.
+    toys?: ProductsToys;
 }>();
 
 const galleryIndex = ref<Record<number, number>>({});
@@ -56,7 +60,10 @@ function prevImage(product: Product) {
 <template>
     <Head title="Products" />
 
-    <div class="mx-auto max-w-7xl px-6 py-20">
+    <!-- Toys on: a market stall in the Scrap Yard -->
+    <MarketStall v-if="toys" :products="products" :toys="toys" />
+
+    <div v-else class="mx-auto max-w-7xl px-6 py-20">
         <!-- Header -->
         <div class="mb-16">
             <p

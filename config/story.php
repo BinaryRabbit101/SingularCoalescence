@@ -57,6 +57,23 @@ return [
     ],
 
     /*
+    | The /products page, used only when 'toys' is on: a market stall in the
+    | Scrap Yard. 'backdrop' is the painting behind the stall (public disk;
+    | StorySeeder publishes the Scrap Yard's universe painting there; a missing
+    | file falls back to a dark rust and teal wash). 'hints' are the tags on
+    | the sealed cubes, one cube per hint, for things that are not ready yet.
+    | Every published Product gets an opening cube on the top shelf.
+    */
+    'products_stall' => [
+        'backdrop' => 'universe/the-scrap-yard.webp',
+        'hints' => [
+            'Something to play',
+            'Something to listen to',
+            'Something for your shelf',
+        ],
+    ],
+
+    /*
     | Per-character toy settings, used only when 'toys' is on. Every file path is
     | relative to the public disk; StorySeeder publishes characters/porrima.webp
     | and everything under art_path/toys/ there. A missing file just turns its
