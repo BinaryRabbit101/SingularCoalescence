@@ -81,6 +81,55 @@ test('with the switch on the home page gets its card effects', function () {
     expect(Character::where('slug', 'porrima')->exists())->toBeFalse();
 });
 
+test('the characters page is the plain grid with the switch off', function () {
+    config(['story.toys' => false]);
+
+    $this->get('/characters')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Characters/Index')
+        ->where('storyToys', false)
+        ->has('characters', 5)
+        ->missing('toys'));
+});
+
+test('with the switch on the characters page gets its select screen slices from config', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('characters/porrima.webp', 'x');
+
+    $this->get('/characters')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Characters/Index')
+        ->has('characters', 5)
+        ->has('toys.slices', 5)
+        // Each slice plays the same effect as the character's home card.
+        ->where('toys.slices.charlotte.card.effect', 'merge')
+        ->where('toys.slices.charlotte.card.merged_image', fn ($src) => str_starts_with($src, 'characters/porrima.webp?v='))
+        ->where('toys.slices.nyxara.card.effect', 'aura')
+        ->where('toys.slices.nyxara.card.eyes.0.left', 51.5)
+        ->where('toys.slices.clyde.card.effect', 'scan')
+        ->where('toys.slices.liam.card.effect', 'stars')
+        ->where('toys.slices.barnabas.card.effect', 'glare')
+        // Focus points and accents are read from config/story.php.
+        ->where('toys.slices.charlotte.focus.x', config('story.character_toys.charlotte.focus.0'))
+        ->where('toys.slices.charlotte.focus.y', config('story.character_toys.charlotte.focus.1'))
+        ->where('toys.slices.clyde.focus.x', config('story.character_toys.clyde.focus.0'))
+        ->where('toys.slices.nyxara.focus.y', config('story.character_toys.nyxara.focus.1'))
+        ->where('toys.slices.charlotte.accent', ['#8b5cf6', '#f97316'])
+        ->where('toys.slices.clyde.accent', ['#ef4444']));
+
+    // A changed focus point in config reaches the page.
+    config(['story.character_toys.liam.focus' => [12.5, 34]]);
+
+    $this->get('/characters')->assertInertia(fn ($page) => $page
+        ->where('toys.slices.liam.focus.x', 12.5)
+        ->where('toys.slices.liam.focus.y', 34));
+
+    // Without a focus point the slice just leaves it out (the page centres it).
+    config(['story.character_toys.liam.focus' => null]);
+
+    $this->get('/characters')->assertInertia(fn ($page) => $page
+        ->missing('toys.slices.liam.focus')
+        ->where('toys.slices.liam.card.effect', 'stars'));
+});
+
 test('with the switch on Nyxara gets her toy page with every line of her content', function () {
     config(['story.toys' => true]);
     $nyxara = Character::where('slug', 'nyxara')->firstOrFail();

@@ -18,6 +18,20 @@ export interface HomeToys {
     cards: Record<string, CardToy>;
 }
 
+/** One slice of the /characters select screen. */
+export interface CharacterSlice {
+    /** The same effect as the character's home card. */
+    card?: CardToy;
+    /** Where the face is on the portrait (CSS object-position percentages). */
+    focus?: { x: number; y: number };
+    /** The accent line colour, or two colours for a gradient. */
+    accent?: string[];
+}
+
+export interface CharactersToys {
+    slices: Record<string, CharacterSlice>;
+}
+
 export interface ToyTarget {
     id: string;
     text: string;

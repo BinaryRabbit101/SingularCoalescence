@@ -16,9 +16,15 @@ class CharacterController extends Controller
             ->get(['id', 'slug', 'name', 'tagline', 'profile_image', 'action_image'])
             ->each->withImageVersions();
 
-        return Inertia::render('Characters/Index', [
+        $props = [
             'characters' => $characters,
-        ]);
+        ];
+
+        if (StoryToys::enabled()) {
+            $props['toys'] = StoryToys::characters();
+        }
+
+        return Inertia::render('Characters/Index', $props);
     }
 
     public function show(string $slug): Response

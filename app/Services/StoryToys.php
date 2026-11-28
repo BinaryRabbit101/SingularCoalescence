@@ -36,24 +36,62 @@ class StoryToys
         $cards = [];
 
         foreach (config('story.character_toys', []) as $slug => $toys) {
-            if (empty($toys['card'])) {
-                continue;
+            if ($card = self::card($toys)) {
+                $cards[$slug] = $card;
             }
-
-            $card = ['effect' => (string) $toys['card']];
-
-            if (isset($toys['merged_image'])) {
-                $card['merged_image'] = self::url($toys['merged_image']);
-            }
-
-            if (! empty($toys['eyes'])) {
-                $card['eyes'] = $toys['eyes'];
-            }
-
-            $cards[$slug] = $card;
         }
 
         return ['cards' => $cards];
+    }
+
+    /**
+     * The /characters select screen: each character's slice carries the same
+     * effect as their home card, plus where the face sits on the portrait (so a
+     * narrow slice or a phone band still shows it) and the slice's accent line.
+     *
+     * @return array{slices: array<string, array<string, mixed>>}
+     */
+    public static function characters(): array
+    {
+        $slices = [];
+
+        foreach (config('story.character_toys', []) as $slug => $toys) {
+            $focus = array_map('floatval', array_values($toys['focus'] ?? []));
+
+            $slices[$slug] = array_filter([
+                'card' => self::card($toys),
+                'focus' => count($focus) === 2 ? ['x' => $focus[0], 'y' => $focus[1]] : null,
+                'accent' => array_values(array_map('strval', (array) ($toys['accent'] ?? []))) ?: null,
+            ], fn ($value) => $value !== null);
+        }
+
+        return ['slices' => $slices];
+    }
+
+    /**
+     * One character's cast card effect (shared by the home cards and the
+     * /characters slices), or null when it has none.
+     *
+     * @param  array<string, mixed>  $toys
+     * @return array<string, mixed>|null
+     */
+    private static function card(array $toys): ?array
+    {
+        if (empty($toys['card'])) {
+            return null;
+        }
+
+        $card = ['effect' => (string) $toys['card']];
+
+        if (isset($toys['merged_image'])) {
+            $card['merged_image'] = self::url($toys['merged_image']);
+        }
+
+        if (! empty($toys['eyes'])) {
+            $card['eyes'] = $toys['eyes'];
+        }
+
+        return $card;
     }
 
     /**

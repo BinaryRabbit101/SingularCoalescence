@@ -50,12 +50,19 @@ return [
     |          merged: {image, box, feet}}}).
     | 'secret' : the page's one hidden secret ({key, found, image?, alt?}),
     |          collected as "<slug>:secret:<key>".
+    | 'focus' : where the face is on the portrait for the /characters select
+    |          screen's narrow slices and phone bands ([x, y], CSS
+    |          object-position percentages).
+    | 'accent' : the slice's accent line colour(s) on /characters (one colour,
+    |          or two for a gradient).
     | Only the hidden secrets (Nyxara's hole_disc and each 'secret') feed
     | Barnabas's collection; see App\Services\StoryToys::findables().
     */
     'character_toys' => [
         'charlotte' => [
             'card' => 'merge',
+            'focus' => [50, 6],
+            'accent' => ['#8b5cf6', '#f97316'],
             // The end state of her card and her page portrait: the merged form.
             'merged_image' => 'characters/porrima.webp',
             // Her page: Storage Cubes, and her two Teleportation Discs to drop on
@@ -97,6 +104,8 @@ return [
         ],
         'liam' => [
             'card' => 'stars',
+            'focus' => [58, 8],
+            'accent' => ['#f59e0b'],
             'page' => 'liam',
             // His father's wrench, cut from the anime prop sheet.
             'tool' => [
@@ -115,6 +124,8 @@ return [
         ],
         'nyxara' => [
             'card' => 'aura',
+            'focus' => [56, 10],
+            'accent' => ['#a78bfa'],
             'page' => 'nyxara',
             // Eye centres on the 3:4 portrait, in percent of its width and height.
             'eyes' => [
@@ -156,6 +167,8 @@ return [
         ],
         'clyde' => [
             'card' => 'scan',
+            'focus' => [56, 4],
+            'accent' => ['#ef4444'],
             'page' => 'clyde',
             // Where his beams start: two points on the red visor of the 3:4
             // portrait, in percent of its width and height.
@@ -172,6 +185,8 @@ return [
         ],
         'barnabas' => [
             'card' => 'glare',
+            'focus' => [55, 16],
+            'accent' => ['#e9c46a'],
             'page' => 'barnabas',
             // His emerald scepter, cut from an existing Studio painting of him
             // (he has no prop sheet yet; see the report for how it was cut).

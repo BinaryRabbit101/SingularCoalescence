@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import CharacterSelect from '@/components/toys/CharacterSelect.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { CharactersToys } from '@/types/toys';
 
 defineOptions({ layout: PublicLayout });
 
@@ -16,6 +18,8 @@ interface Character {
 
 defineProps<{
     characters: Character[];
+    // Only sent while the toys switch (config('story.toys')) is on.
+    toys?: CharactersToys;
 }>();
 
 const activeId = ref<number | null>(null);
@@ -33,7 +37,34 @@ function handleTouch(id: number, event: TouchEvent) {
 <template>
     <Head title="Characters" />
 
-    <div class="mx-auto max-w-7xl px-6 py-20">
+    <!-- Toys on: the character select screen -->
+    <div v-if="toys" class="mx-auto max-w-7xl px-4 pt-8 pb-16 md:px-6 md:pt-10">
+        <div class="mb-6 md:mb-8">
+            <p
+                class="mb-2 text-xs tracking-widest uppercase"
+                style="color: #8b5cf6"
+            >
+                The Universe
+            </p>
+            <h1
+                class="mb-2 text-3xl font-bold md:text-4xl"
+                style="color: #e8e8f0"
+            >
+                Characters
+            </h1>
+            <p class="max-w-2xl text-base" style="color: #6b7280">
+                Each character in the universe carries a story shaped by the
+                world around them.
+            </p>
+        </div>
+
+        <div v-if="!characters.length" class="py-20 text-center">
+            <p style="color: #4b5563">No characters yet.</p>
+        </div>
+        <CharacterSelect v-else :characters="characters" :toys="toys" />
+    </div>
+
+    <div v-else class="mx-auto max-w-7xl px-6 py-20">
         <!-- Header -->
         <div class="mb-16">
             <p
