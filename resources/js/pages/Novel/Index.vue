@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
+import NovelBook from '@/components/toys/novel/NovelBook.vue';
 import PublicLayout from '@/layouts/PublicLayout.vue';
+import type { NovelToys } from '@/types/toys';
 
 defineOptions({ layout: PublicLayout });
 
@@ -15,13 +17,78 @@ interface Novel {
 
 defineProps<{
     novel: Novel | null;
+    // Only sent while the toys switch (config('story.toys')) is on.
+    toys?: NovelToys;
 }>();
 </script>
 
 <template>
-    <Head title="Singular Coalescence — The Novel" />
+    <Head
+        :title="
+            toys && novel
+                ? 'Singular Coalescence: The Novel'
+                : 'Singular Coalescence — The Novel'
+        "
+    />
 
-    <div class="mx-auto max-w-7xl px-6 py-20">
+    <!-- Toys on: the book you can handle -->
+    <div
+        v-if="toys && novel"
+        class="mx-auto max-w-7xl overflow-x-clip px-4 pt-8 pb-10 md:px-6 lg:pt-6 lg:pb-6"
+    >
+        <div
+            class="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-12"
+        >
+            <div>
+                <p
+                    class="mb-3 text-xs tracking-widest uppercase"
+                    style="color: #8b5cf6"
+                >
+                    The Story
+                </p>
+                <h1
+                    class="mb-4 text-3xl font-bold md:text-4xl"
+                    style="color: #e8e8f0"
+                >
+                    {{ novel.title }}
+                </h1>
+                <p
+                    v-if="novel.tagline"
+                    class="text-lg italic md:text-xl"
+                    style="color: #9ca3af"
+                >
+                    {{ novel.tagline }}
+                </p>
+                <div
+                    class="mt-6 h-px w-16"
+                    style="background: linear-gradient(90deg, #8b5cf6, #f97316)"
+                ></div>
+                <div class="mt-6 hidden lg:block">
+                    <Link
+                        href="/characters"
+                        class="inline-flex items-center gap-3 text-sm tracking-widest text-[#8b5cf6] uppercase transition-colors hover:text-[#a78bfa]"
+                    >
+                        Meet the Characters
+                        <span aria-hidden="true">→</span>
+                    </Link>
+                </div>
+            </div>
+
+            <NovelBook :novel="novel" :bookmarks="toys.bookmarks" />
+
+            <div class="lg:hidden">
+                <Link
+                    href="/characters"
+                    class="inline-flex items-center gap-3 text-sm tracking-widest text-[#8b5cf6] uppercase"
+                >
+                    Meet the Characters
+                    <span aria-hidden="true">→</span>
+                </Link>
+            </div>
+        </div>
+    </div>
+
+    <div v-else class="mx-auto max-w-7xl px-6 py-20">
         <!-- Header -->
         <div class="mb-16">
             <p

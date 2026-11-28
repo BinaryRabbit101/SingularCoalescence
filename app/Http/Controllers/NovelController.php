@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Novel;
+use App\Services\StoryToys;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,8 +20,14 @@ class NovelController extends Controller
             $novel->cover_image .= '?v='.$disk->lastModified($novel->cover_image);
         }
 
-        return Inertia::render('Novel/Index', [
+        $props = [
             'novel' => $novel,
-        ]);
+        ];
+
+        if (StoryToys::enabled()) {
+            $props['toys'] = StoryToys::novel();
+        }
+
+        return Inertia::render('Novel/Index', $props);
     }
 }

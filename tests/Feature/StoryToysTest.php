@@ -130,6 +130,48 @@ test('with the switch on the characters page gets its select screen slices from 
         ->where('toys.slices.liam.card.effect', 'stars'));
 });
 
+test('the novel page is the plain page with the switch off', function () {
+    config(['story.toys' => false]);
+
+    $this->get('/novel')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Novel/Index')
+        ->where('storyToys', false)
+        ->where('novel.title', 'Singular Coalescence')
+        ->missing('toys'));
+});
+
+test('with the switch on the novel page gets a bookmark for each published character', function () {
+    config(['story.toys' => true]);
+    Storage::disk('public')->put('characters/liam.webp', 'x');
+    Character::where('slug', 'liam')->update(['profile_image' => 'characters/liam.webp']);
+
+    $slugs = Character::where('published', true)->orderBy('sort_order')->pluck('slug')->all();
+
+    $this->get('/novel')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Novel/Index')
+        ->where('novel.title', 'Singular Coalescence')
+        ->has('toys.bookmarks', 5)
+        ->where('toys.bookmarks', fn ($marks) => collect($marks)->pluck('slug')->all() === $slugs)
+        ->where('toys.bookmarks', fn ($marks) => collect($marks)->every(
+            fn ($mark) => array_keys($mark) === ['slug', 'name', 'accent', 'portrait', 'focus']
+        ))
+        // Accents and focus points are read from config/story.php.
+        ->where('toys.bookmarks.'.array_search('charlotte', $slugs).'.name', 'Charlotte')
+        ->where('toys.bookmarks.'.array_search('charlotte', $slugs).'.accent', ['#8b5cf6', '#f97316'])
+        ->where('toys.bookmarks.'.array_search('clyde', $slugs).'.accent', ['#ef4444'])
+        ->where('toys.bookmarks.'.array_search('nyxara', $slugs).'.focus.x', config('story.character_toys.nyxara.focus.0'))
+        ->where('toys.bookmarks.'.array_search('nyxara', $slugs).'.focus.y', config('story.character_toys.nyxara.focus.1'))
+        // A published portrait is cache-busted.
+        ->where('toys.bookmarks.'.array_search('liam', $slugs).'.portrait', fn ($src) => str_starts_with($src, 'characters/liam.webp?v=')));
+
+    // An unpublished character gets no bookmark.
+    Character::where('slug', 'clyde')->update(['published' => false]);
+
+    $this->get('/novel')->assertInertia(fn ($page) => $page
+        ->has('toys.bookmarks', 4)
+        ->where('toys.bookmarks', fn ($marks) => ! collect($marks)->contains('slug', 'clyde')));
+});
+
 test('with the switch on Nyxara gets her toy page with every line of her content', function () {
     config(['story.toys' => true]);
     $nyxara = Character::where('slug', 'nyxara')->firstOrFail();

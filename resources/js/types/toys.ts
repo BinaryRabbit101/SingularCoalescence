@@ -32,6 +32,22 @@ export interface CharactersToys {
     slices: Record<string, CharacterSlice>;
 }
 
+/** One bookmark ribbon in the /novel book: a link to the character's page. */
+export interface NovelBookmark {
+    slug: string;
+    name: string;
+    /** The ribbon colour, or two colours for a gradient. */
+    accent: string[];
+    /** The portrait (public-disk path), null when unpublished. */
+    portrait: string | null;
+    /** Where the face is on the portrait (CSS position percentages). */
+    focus: { x: number; y: number } | null;
+}
+
+export interface NovelToys {
+    bookmarks: NovelBookmark[];
+}
+
 export interface ToyTarget {
     id: string;
     text: string;

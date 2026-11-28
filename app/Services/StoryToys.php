@@ -69,6 +69,37 @@ class StoryToys
     }
 
     /**
+     * The /novel book: one bookmark ribbon per published character, in the
+     * cast's order, each in the character's accent colour(s) with their
+     * portrait (cache-busted, or null) and where its face sits for the small
+     * round picture at the ribbon's end.
+     *
+     * @return array{bookmarks: list<array<string, mixed>>}
+     */
+    public static function novel(): array
+    {
+        $characters = Character::where('published', true)
+            ->orderBy('sort_order')
+            ->get(['id', 'slug', 'name', 'profile_image'])
+            ->each->withImageVersions();
+
+        $bookmarks = $characters->map(function (Character $character) {
+            $toys = config("story.character_toys.{$character->slug}", []);
+            $focus = array_map('floatval', array_values($toys['focus'] ?? []));
+
+            return [
+                'slug' => $character->slug,
+                'name' => $character->name,
+                'accent' => array_values(array_map('strval', (array) ($toys['accent'] ?? []))) ?: ['#8b5cf6'],
+                'portrait' => $character->profile_image ?: null,
+                'focus' => count($focus) === 2 ? ['x' => $focus[0], 'y' => $focus[1]] : null,
+            ];
+        })->values()->all();
+
+        return ['bookmarks' => $bookmarks];
+    }
+
+    /**
      * One character's cast card effect (shared by the home cards and the
      * /characters slices), or null when it has none.
      *
