@@ -11,9 +11,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 // on him, while the sky stays a starry night. The wrench carried over the
 // picture lights stars too (any pointer counts, held tool or not).
 //
-// Touch: a finger dragged across lights stars until the browser takes the
-// gesture for scrolling (touch-action pan-y, the page always scrolls); a tap
-// lights the stars round it. Before scripts run, with reduced motion, or
+// Touch: the frame has touch-action none, so a finger dragged across lights
+// stars and never scrolls (the page scrolls from the gutters beside the
+// portrait, see ToyHero); a tap lights the stars round it. Before scripts run, with reduced motion, or
 // without the cut-out, it is the plain portrait.
 
 const props = defineProps<{
@@ -703,7 +703,7 @@ onBeforeUnmount(() => {
 }
 
 .liam-dusk {
-    touch-action: pan-y;
+    touch-action: none;
     cursor: default;
     user-select: none;
     -webkit-user-select: none;

@@ -99,6 +99,15 @@ defineProps<{
     min-width: 0;
 }
 
+/* Interactive portraits take every finger drag (touch-action none), so on a
+   phone they stop short of the edges and leave gutters the page scrolls by. */
+@media (max-width: 700px) {
+    .portrait {
+        width: 78%;
+        margin-inline: auto;
+    }
+}
+
 .eyebrow {
     margin: 0 0 10px;
     color: var(--toy-accent, #8b5cf6);

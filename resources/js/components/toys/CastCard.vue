@@ -7,7 +7,8 @@ import type { CardToy } from '@/types/toys';
 
 // A home page cast card with its character's mouse-over effect (toys switch on).
 // The effect plays on hover and keyboard focus only. On devices with no hover
-// it plays once when the card scrolls into view, then returns to rest. Under
+// one card at a time (the one nearest the screen's middle) plays while it is
+// the spotlight, then returns to rest. Under
 // prefers-reduced-motion nothing moves (all effect CSS sits in a
 // no-preference media query) and the card is a plain link. The effect layers
 // themselves live in ToyPortrait, shared with the /characters select screen.

@@ -3,7 +3,9 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import type { EyePoint, HoleDisc, HolePoint as Hole } from '@/types/toys';
 
 // Nyxara's portrait in the dark: only her eyes glow and the pupils follow the
-// pointer; moving over it works as a torch. `lit` shows the whole painting.
+// pointer; moving over it works as a torch. A finger dragged on it moves the
+// torch and never scrolls (touch-action none; the page scrolls from the
+// gutters beside the portrait, see ToyHero). `lit` shows the whole painting.
 // When a Hole Disc is on the painting (`hole`, placed and dragged by the page),
 // one round hole shows the picture behind the painting, aligned to the same
 // frame. The hole itself can be grabbed to drag the disc again (`grab`).
@@ -164,7 +166,7 @@ onBeforeUnmount(() => {
     border: 1px solid #2a2838;
     border-radius: 12px;
     background: #000;
-    touch-action: pan-y;
+    touch-action: none;
     cursor: crosshair;
     user-select: none;
     -webkit-user-select: none;
