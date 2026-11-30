@@ -3,7 +3,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useAudioPlayer } from '@/composables/useAudioPlayer';
 import { useCollection } from '@/composables/useCollection';
 
-// Barnabas's collection: the gold button fixed bottom right on public pages
+// Bazile's collection: the gold button fixed bottom right on public pages
 // (toys switch on), and the panel of glass cases it opens.
 
 const { cases, foundCount, finds, has } = useCollection();
@@ -69,7 +69,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
         @click="show"
         @animationend="bump = false"
     >
-        Barnabas's collection
+        Bazile's collection
         <span class="tabular-nums">{{ foundCount }}/{{ cases.length }}</span>
     </button>
 
@@ -81,7 +81,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
                 aria-labelledby="vault-title"
                 class="vault-panel"
             >
-                <h2 id="vault-title">Barnabas's collection</h2>
+                <h2 id="vault-title">Bazile's collection</h2>
                 <p>
                     He calls everything he keeps a friend. Everything you find
                     on the site ends up here, under glass.

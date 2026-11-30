@@ -2,9 +2,9 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AudioPlayer from '@/components/AudioPlayer.vue';
 import DiaryPageFlip from '@/components/DiaryPageFlip.vue';
-import CollectionCases from '@/components/toys/barnabas/CollectionCases.vue';
-import DustMotes from '@/components/toys/barnabas/DustMotes.vue';
-import StasisClock from '@/components/toys/barnabas/StasisClock.vue';
+import CollectionCases from '@/components/toys/bazile/CollectionCases.vue';
+import DustMotes from '@/components/toys/bazile/DustMotes.vue';
+import StasisClock from '@/components/toys/bazile/StasisClock.vue';
 import FactBoard from '@/components/toys/FactBoard.vue';
 import FactCard from '@/components/toys/FactCard.vue';
 import HeldTool from '@/components/toys/HeldTool.vue';
@@ -16,7 +16,7 @@ import type { Track } from '@/composables/useAudioPlayer';
 import { useCollection } from '@/composables/useCollection';
 import type { CharacterToys } from '@/types/toys';
 
-// Barnabas's page: the Curator, his collection and the scepter of stasis
+// Bazile's page: the Curator, his collection and the scepter of stasis
 // (toys switch on). The page is a gallery: his traits, abilities and cons are
 // specimens behind fogged, dusty glass, and the glass wipes clear as the
 // pointer passes over a case (a tap on touch). Dust drifts through the room

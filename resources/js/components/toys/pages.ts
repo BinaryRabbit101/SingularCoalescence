@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import BarnabasPage from '@/components/toys/barnabas/BarnabasPage.vue';
+import BazilePage from '@/components/toys/bazile/BazilePage.vue';
 import CharlottePage from '@/components/toys/charlotte/CharlottePage.vue';
 import ClydePage from '@/components/toys/clyde/ClydePage.vue';
 import LiamPage from '@/components/toys/liam/LiamPage.vue';
@@ -10,7 +10,7 @@ import NyxaraPage from '@/components/toys/nyxara/NyxaraPage.vue';
 // entry here keeps the plain page. Each page takes the same two props:
 // `character` (what the plain page gets) and `toys` (CharacterToys).
 export const toyPages: Record<string, Component> = {
-    barnabas: BarnabasPage,
+    bazile: BazilePage,
     charlotte: CharlottePage,
     clyde: ClydePage,
     liam: LiamPage,

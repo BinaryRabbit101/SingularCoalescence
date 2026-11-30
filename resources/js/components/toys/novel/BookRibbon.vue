@@ -19,7 +19,7 @@ const props = defineProps<{
     sway: number;
 }>();
 
-/** Dark ink on a light ribbon (Barnabas's gold), light ink on the rest. */
+/** Dark ink on a light ribbon (Bazile's gold), light ink on the rest. */
 function isLight(hex: string): boolean {
     const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
 

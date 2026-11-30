@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
 
-// Dust drifting slowly through Barnabas's gallery (small ambient motion; the
+// Dust drifting slowly through Bazile's gallery (small ambient motion; the
 // owner allows dust). A layer over the whole page that never takes the
 // pointer. `wave(x, y, stop)` is his scepter's strike: the motes freeze (or
 // start again) one by one as the wave from the strike point (screen px)

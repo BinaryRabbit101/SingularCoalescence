@@ -76,7 +76,7 @@ test('with the switch on the home page gets its card effects', function () {
         ->where('toys.cards.nyxara.eyes.0.left', 51.5)
         ->where('toys.cards.nyxara.eyes.1.left', 60)
         ->where('toys.cards.clyde.effect', 'scan')
-        ->where('toys.cards.barnabas.effect', 'glare')
+        ->where('toys.cards.bazile.effect', 'glare')
         ->has('collection.cases'));
 
     // Porrima is only the end state of Charlotte's card, never a character.
@@ -108,7 +108,7 @@ test('with the switch on the characters page gets its select screen slices from 
         ->where('toys.slices.nyxara.card.eyes.0.left', 51.5)
         ->where('toys.slices.clyde.card.effect', 'scan')
         ->where('toys.slices.liam.card.effect', 'stars')
-        ->where('toys.slices.barnabas.card.effect', 'glare')
+        ->where('toys.slices.bazile.card.effect', 'glare')
         // Focus points and accents are read from config/story.php.
         ->where('toys.slices.charlotte.focus.x', config('story.character_toys.charlotte.focus.0'))
         ->where('toys.slices.charlotte.focus.y', config('story.character_toys.charlotte.focus.1'))
@@ -217,7 +217,7 @@ test('the toy art turns on once it is published, cache-busted', function () {
         ->where('toys.fetch.2.model', fn ($src) => str_starts_with($src, 'toys/nyxara/figure.glb?v=')));
 });
 
-test('barnabas collects only the hidden secrets, not the targets or fetched items', function () {
+test('bazile collects only the hidden secrets, not the targets or fetched items', function () {
     config(['story.toys' => true]);
     Storage::disk('public')->put('toys/nyxara/bow.webp', 'x');
     Storage::disk('public')->put('toys/nyxara/figure.glb', 'x');
@@ -322,45 +322,45 @@ test('clyde\'s soot plate turns on with its drawing and is collectable', functio
         ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === ['clyde:secret:soot-plate']));
 });
 
-test('with the switch on Barnabas gets his toy page with every line of his content', function () {
+test('with the switch on Bazile gets his toy page with every line of his content', function () {
     config(['story.toys' => true]);
-    $barnabas = Character::where('slug', 'barnabas')->firstOrFail();
+    $bazile = Character::where('slug', 'bazile')->firstOrFail();
 
-    $this->get('/characters/barnabas')->assertOk()->assertInertia(fn ($page) => $page
-        ->where('toys.page', 'barnabas')
+    $this->get('/characters/bazile')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('toys.page', 'bazile')
         ->has('toys.targets', 3)
-        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->traits)
-        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->abilities)
-        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $barnabas->cons)
+        ->where('toys.targets.0.items', fn ($items) => collect($items)->pluck('text')->all() === $bazile->traits)
+        ->where('toys.targets.1.items', fn ($items) => collect($items)->pluck('text')->all() === $bazile->abilities)
+        ->where('toys.targets.2.items', fn ($items) => collect($items)->pluck('text')->all() === $bazile->cons)
         // No art published in this test: no scepter and no secret to find.
         ->where('toys.tool', null)
         ->where('toys.secret', null)
-        ->where('character.description', $barnabas->description)
-        ->where('character.tagline', $barnabas->tagline));
+        ->where('character.description', $bazile->description)
+        ->where('character.tagline', $bazile->tagline));
 });
 
-test('barnabas\'s scepter and stopped-time secret turn on with their art, and his collection shows each secret\'s picture', function () {
+test('bazile\'s scepter and stopped-time secret turn on with their art, and his collection shows each secret\'s picture', function () {
     config(['story.toys' => true]);
-    Storage::disk('public')->put('toys/barnabas/staff.webp', 'x');
+    Storage::disk('public')->put('toys/bazile/staff.webp', 'x');
 
-    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page
-        ->where('toys.tool.image', fn ($src) => str_starts_with($src, 'toys/barnabas/staff.webp?v='))
+    $this->get('/characters/bazile')->assertInertia(fn ($page) => $page
+        ->where('toys.tool.image', fn ($src) => str_starts_with($src, 'toys/bazile/staff.webp?v='))
         ->where('toys.tool.alt', 'His emerald scepter')
         ->where('toys.secret', null)
         ->has('collection.cases', 0));
 
-    Storage::disk('public')->put('toys/barnabas/sketch.webp', 'x');
+    Storage::disk('public')->put('toys/bazile/sketch.webp', 'x');
     Storage::disk('public')->put('toys/clyde/schematic.webp', 'x');
 
-    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page
-        ->where('toys.secret.id', 'barnabas:secret:stopped-time')
+    $this->get('/characters/bazile')->assertInertia(fn ($page) => $page
+        ->where('toys.secret.id', 'bazile:secret:stopped-time')
         ->where('toys.secret.found', 'The sketch caught in stopped time')
         ->where('collection.cases', fn ($cases) => collect($cases)->pluck('id')->all() === [
             'clyde:secret:soot-plate',
-            'barnabas:secret:stopped-time',
+            'bazile:secret:stopped-time',
         ])
         ->where('collection.cases.1.name', 'The sketch caught in stopped time')
-        ->where('collection.cases.1.image', fn ($src) => str_starts_with($src, 'toys/barnabas/sketch.webp?v='))
+        ->where('collection.cases.1.image', fn ($src) => str_starts_with($src, 'toys/bazile/sketch.webp?v='))
         ->where('collection.cases.0.image', fn ($src) => str_starts_with($src, 'toys/clyde/schematic.webp?v=')));
 });
 
@@ -462,9 +462,9 @@ test('the seeder publishes porrima and the toy art without a porrima character',
     file_put_contents("{$dir}/toys/liam/figure.webp", 'liam-figure-art');
     mkdir("{$dir}/toys/clyde", 0777, true);
     file_put_contents("{$dir}/toys/clyde/schematic.webp", 'schematic-art');
-    mkdir("{$dir}/toys/barnabas", 0777, true);
-    file_put_contents("{$dir}/toys/barnabas/staff.webp", 'staff-art');
-    file_put_contents("{$dir}/toys/barnabas/sketch.webp", 'barnabas-sketch-art');
+    mkdir("{$dir}/toys/bazile", 0777, true);
+    file_put_contents("{$dir}/toys/bazile/staff.webp", 'staff-art');
+    file_put_contents("{$dir}/toys/bazile/sketch.webp", 'bazile-sketch-art');
     mkdir("{$dir}/toys/charlotte", 0777, true);
     file_put_contents("{$dir}/toys/charlotte/sketch.webp", 'charlotte-sketch-art');
     foreach (['room', 'solaris', 'eclipse', 'merged'] as $piece) {
@@ -484,8 +484,8 @@ test('the seeder publishes porrima and the toy art without a porrima character',
         ->and($disk->get('toys/liam/sketch.webp'))->toBe('sketch-art')
         ->and($disk->get('toys/liam/figure.webp'))->toBe('liam-figure-art')
         ->and($disk->get('toys/clyde/schematic.webp'))->toBe('schematic-art')
-        ->and($disk->get('toys/barnabas/staff.webp'))->toBe('staff-art')
-        ->and($disk->get('toys/barnabas/sketch.webp'))->toBe('barnabas-sketch-art')
+        ->and($disk->get('toys/bazile/staff.webp'))->toBe('staff-art')
+        ->and($disk->get('toys/bazile/sketch.webp'))->toBe('bazile-sketch-art')
         ->and($disk->get('toys/charlotte/sketch.webp'))->toBe('charlotte-sketch-art')
         ->and($disk->get('toys/charlotte/room.webp'))->toBe('charlotte-room-art')
         ->and($disk->get('toys/charlotte/solaris.webp'))->toBe('charlotte-solaris-art')

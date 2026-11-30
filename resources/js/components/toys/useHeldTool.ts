@@ -1,7 +1,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // An object the visitor picks up off the page and carries (Liam's wrench; the
-// same pattern suits Barnabas's staff). The page renders the object's rest
+// same pattern suits Bazile's staff). The page renders the object's rest
 // place as a <button> wired to `rest` and draws the carried object with
 // HeldTool at `at`.
 //

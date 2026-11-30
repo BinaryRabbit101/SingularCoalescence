@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useCollection } from '@/composables/useCollection';
 
-// Barnabas's collection on his own page: one glass case on a marble plinth
+// Bazile's collection on his own page: one glass case on a marble plinth
 // for every hidden secret on the site (the same catalogue and the same finds
 // as the floating collection button). A found case holds its picture (when the
 // secret has one) and its label; an empty case shows only a faint, blurred

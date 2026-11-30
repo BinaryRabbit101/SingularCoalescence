@@ -73,7 +73,7 @@ const TOUCH_HINT =
     'Put a disc on her picture, or touch a Storage Cube to open it.';
 const PLAIN_HINT = 'Everything she keeps is folded into Storage Cubes.';
 const SECRET_HINT =
-    'A cube left on her desk. Inside, a sketch of both of her. Barnabas has it now.';
+    'A cube left on her desk. Inside, a sketch of both of her. Bazile has it now.';
 
 const TRAYS: { who: Body; color: string; twin: string; name: string }[] = [
     { who: 'solaris', color: SOLARIS, twin: ECLIPSE, name: 'orange' },

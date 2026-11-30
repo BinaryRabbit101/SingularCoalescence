@@ -90,7 +90,7 @@ export interface ToyTool {
     alt: string;
 }
 
-/** A page's one hidden secret; `id` is what Barnabas's collection stores. */
+/** A page's one hidden secret; `id` is what Bazile's collection stores. */
 export interface ToySecret {
     id: string;
     found: string;

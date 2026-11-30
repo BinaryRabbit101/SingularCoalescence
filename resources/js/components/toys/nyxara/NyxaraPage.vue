@@ -52,7 +52,7 @@ const { find } = useCollection();
 const DARK_HINT = 'She sees you. Move over the dark, or tap it, to find her.';
 const DRAG_HINT = 'Drag the disc onto her picture.';
 const LOOK_HINT =
-    'You are looking through the painting. Barnabas kept what was behind it.';
+    'You are looking through the painting. Bazile kept what was behind it.';
 const KEYS_HINT = `${LOOK_HINT} Arrow keys move the disc.`;
 const AWAY_HINT = 'The disc is back in its tray.';
 

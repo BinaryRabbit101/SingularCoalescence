@@ -5,7 +5,7 @@ import { computed, onMounted, ref } from 'vue';
 // pages after it).
 //
 // Rules from the owner: reveals reset on every visit (kept in memory only,
-// never saved, never part of Barnabas's collection). Before scripts run and
+// never saved, never part of Bazile's collection). Before scripts run and
 // under reduced motion everything is simply shown, so `isOpen` is true for
 // every id until the page is known to be interactive.
 

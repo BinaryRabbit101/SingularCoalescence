@@ -27,7 +27,7 @@ declare module '@inertiajs/core' {
             };
             // The toys switch, config('story.toys').
             storyToys: boolean;
-            // Barnabas's collection; only sent while storyToys is on.
+            // Bazile's collection; only sent while storyToys is on.
             collection?: { cases: Findable[] };
             [key: string]: unknown;
         };

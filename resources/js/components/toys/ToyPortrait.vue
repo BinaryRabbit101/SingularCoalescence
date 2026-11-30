@@ -93,7 +93,7 @@ const auraCentre = computed(() => {
             aria-hidden="true"
         ></span>
 
-        <!-- Barnabas: one streak of glare, like light on a display case -->
+        <!-- Bazile: one streak of glare, like light on a display case -->
         <span
             v-if="effect === 'glare'"
             class="toy-layer layer-glare"
@@ -249,7 +249,7 @@ const auraCentre = computed(() => {
         animation: toy-scan 3.6s linear infinite;
     }
 
-    /* Barnabas */
+    /* Bazile */
     .toy-glare .layer-glare {
         top: -20%;
         bottom: -20%;

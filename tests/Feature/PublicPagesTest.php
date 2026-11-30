@@ -18,7 +18,7 @@ test('public pages render', function (string $url) {
     '/',
     '/characters',
     '/characters/charlotte',
-    '/characters/barnabas',
+    '/characters/bazile',
     '/novel',
     '/universe',
     '/universe/portal-discs',
@@ -90,17 +90,17 @@ test('the novel cover url busts the cache once the art exists', function () {
 });
 
 test('character portrait urls bust the cache once the art exists', function () {
-    Character::where('slug', 'barnabas')->update(['profile_image' => 'characters/barnabas.webp']);
+    Character::where('slug', 'bazile')->update(['profile_image' => 'characters/bazile.webp']);
 
-    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page->where('character.profile_image', 'characters/barnabas.webp'));
+    $this->get('/characters/bazile')->assertInertia(fn ($page) => $page->where('character.profile_image', 'characters/bazile.webp'));
 
-    Storage::disk('public')->put('characters/barnabas.webp', 'x');
-    $busted = fn ($src) => str_starts_with($src, 'characters/barnabas.webp?v=');
+    Storage::disk('public')->put('characters/bazile.webp', 'x');
+    $busted = fn ($src) => str_starts_with($src, 'characters/bazile.webp?v=');
 
-    $this->get('/characters/barnabas')->assertInertia(fn ($page) => $page->where('character.profile_image', $busted));
-    $this->get('/characters')->assertInertia(fn ($page) => $page->where('characters', fn ($all) => $busted(collect($all)->firstWhere('slug', 'barnabas')['profile_image'])));
-    $this->get('/')->assertInertia(fn ($page) => $page->where('characters', fn ($all) => $busted(collect($all)->firstWhere('slug', 'barnabas')['profile_image'])));
-    expect(Character::where('slug', 'barnabas')->value('profile_image'))->toBe('characters/barnabas.webp');
+    $this->get('/characters/bazile')->assertInertia(fn ($page) => $page->where('character.profile_image', $busted));
+    $this->get('/characters')->assertInertia(fn ($page) => $page->where('characters', fn ($all) => $busted(collect($all)->firstWhere('slug', 'bazile')['profile_image'])));
+    $this->get('/')->assertInertia(fn ($page) => $page->where('characters', fn ($all) => $busted(collect($all)->firstWhere('slug', 'bazile')['profile_image'])));
+    expect(Character::where('slug', 'bazile')->value('profile_image'))->toBe('characters/bazile.webp');
 });
 
 test('the seeder publishes art and is idempotent', function () {

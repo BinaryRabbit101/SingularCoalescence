@@ -262,13 +262,13 @@ class StoryToys
     }
 
     /**
-     * Every findable thing on the site, for Barnabas's collection: only the
+     * Every findable thing on the site, for Bazile's collection: only the
      * hidden secrets on the character toy pages (Nyxara's Hole Disc find, and
      * each page's `secret` in config/story.php character_toys). The ordinary
      * content cards (arrow targets, fetched items, fact cards) are not part of
      * it. A new page's secret becomes findable by giving it a `secret` entry.
      *
-     * Each case carries the secret's picture (or null) so Barnabas's own page
+     * Each case carries the secret's picture (or null) so Bazile's own page
      * can show it in its case once found.
      *
      * @return list<array{id: string, name: string, image: string|null, alt: string}>
@@ -309,7 +309,7 @@ class StoryToys
     }
 
     /**
-     * The object a toy page hands the visitor (Liam's wrench, Barnabas's staff):
+     * The object a toy page hands the visitor (Liam's wrench, Bazile's staff):
      * real art from the prop sheets. Null when its image is not published.
      *
      * @param  array<string, mixed>|null  $tool
@@ -362,7 +362,7 @@ class StoryToys
     }
 
     /**
-     * A page's one hidden secret, findable for Barnabas's collection as
+     * A page's one hidden secret, findable for Bazile's collection as
      * "<slug>:secret:<key>". Its image is optional; when one is named but not
      * published the secret is off (and so not collectable) until it is.
      *

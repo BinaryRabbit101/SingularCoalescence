@@ -2,7 +2,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import type { Findable } from '@/types/toys';
 
-// Barnabas's collection: what this visitor has found on the site. Progress lives
+// Bazile's collection: what this visitor has found on the site. Progress lives
 // in localStorage only (no accounts, no server writes) and the site works
 // without it: a private window or blocked storage just forgets on reload.
 //

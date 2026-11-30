@@ -27,7 +27,7 @@ return [
 
     /*
     | The "toys" switch: card effects and banner embers on the home page, the
-    | ability-driven character pages and Barnabas's collection. Off by default;
+    | ability-driven character pages and Bazile's collection. Off by default;
     | with it off the site renders exactly as it did before the toys existed.
     | Turned on per server in .env (STORY_TOYS=true), private copy first.
     */
@@ -96,7 +96,7 @@ return [
     | 'accent' : the slice's accent line colour(s) on /characters (one colour,
     |          or two for a gradient).
     | Only the hidden secrets (Nyxara's hole_disc and each 'secret') feed
-    | Barnabas's collection; see App\Services\StoryToys::findables().
+    | Bazile's collection; see App\Services\StoryToys::findables().
     */
     'character_toys' => [
         'charlotte' => [
@@ -223,22 +223,22 @@ return [
                 'found' => 'The drawing under the soot',
             ],
         ],
-        'barnabas' => [
+        'bazile' => [
             'card' => 'glare',
             'focus' => [55, 16],
             'accent' => ['#e9c46a'],
-            'page' => 'barnabas',
+            'page' => 'bazile',
             // His emerald scepter, cut from an existing Studio painting of him
             // (he has no prop sheet yet; see the report for how it was cut).
             'tool' => [
-                'image' => 'toys/barnabas/staff.webp',
+                'image' => 'toys/bazile/staff.webp',
                 'alt' => 'His emerald scepter',
             ],
             // Only visible while his scepter has stopped time.
             'secret' => [
                 'key' => 'stopped-time',
-                'image' => 'toys/barnabas/sketch.webp',
-                'alt' => 'Barnabas drawn in his anime style, beaming, on sketch paper',
+                'image' => 'toys/bazile/sketch.webp',
+                'alt' => 'Bazile drawn in his anime style, beaming, on sketch paper',
                 'found' => 'The sketch caught in stopped time',
             ],
         ],

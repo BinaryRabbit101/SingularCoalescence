@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
  */
 class StorySeeder extends Seeder
 {
-    private const CHARACTER_SLUGS = ['charlotte', 'liam', 'nyxara', 'clyde', 'barnabas'];
+    private const CHARACTER_SLUGS = ['charlotte', 'liam', 'nyxara', 'clyde', 'bazile'];
 
     public function run(): void
     {
@@ -27,7 +27,7 @@ class StorySeeder extends Seeder
             LiamSeeder::class,
             NyxaraSeeder::class,
             ClydeSeeder::class,
-            BarnabasSeeder::class,
+            BazileSeeder::class,
             UniverseSeeder::class,
             NovelSeeder::class,
         ]);
